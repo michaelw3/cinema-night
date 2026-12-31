@@ -1,0 +1,32 @@
+# Cinema Night roadmap
+
+Ideas for future versions. Nothing here is built yet.
+
+## Movie night events (with friends or family)
+**The idea:** create an event, which opens a shared space. Add members, each member suggests movies, and everyone votes.
+
+First version:
+- Create an event with a name, date and time
+- Invite members with a link
+- Each member suggests movies from search or their own list
+- Vote on suggestions and see the tally live
+- Host closes voting and the winner is picked
+- Mark the winner as watched afterwards
+
+To decide:
+- How many suggestions and votes per member?
+- Tie-break: host chooses, or random draw?
+- Join with a link and a nickname, or with an account?
+
+Proposed extras (not requested):
+- Hide movies that members have already watched
+- Show where the winner streams
+- Each member rates it after the night
+
+**What it needs:** an online database so phones can share an event. Today all data stays on one phone. Options: Firebase, Supabase, or a small server with PostgreSQL on Railway. Members also need movie data without each having a key, so the key would move to a server.
+
+## Also discussed
+- Android APK, built manually only
+- AI: natural-language search and reading your notes for better suggestions
+- Use the Visuals, Music, Pacing and Ending tags in suggestions
+- Hebrew titles and right-to-left layout

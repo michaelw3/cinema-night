@@ -1,0 +1,20 @@
+# Cinema Night
+
+Movie watchlist for the phone: search, details, trailers, watched and ratings, streaming in Israel, suggestions.
+
+## Use it
+1. Open the site in Chrome on your phone and choose "Add to Home screen".
+2. Settings: paste your TMDB key (free, from themoviedb.org/settings/api).
+
+The key and your data stay in the browser. Never commit a key. Export a backup from Settings now and then.
+
+## Publishing
+GitHub Pages, deployed from the `main` branch root. No custom workflows and no APK builds.
+
+## Versions
+New feature = minor bump, fix or small tweak = patch bump.
+
+- 0.2.0 (minor): web hosting, app icon, full-screen launch.
+- 0.1.0: first release.
+
+Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.
