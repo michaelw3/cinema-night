@@ -4,7 +4,7 @@ Movie watchlist for the phone: search, details, trailers, watched and ratings, s
 
 ## Use it
 1. Open the site in Chrome on your phone and choose "Add to Home screen".
-2. Settings: paste your TMDB key (free, from themoviedb.org/settings/api).
+2. Follow the one-time setup on the first screen to add your free TMDB key.
 
 The key and your data stay in the browser. Never commit a key. Export a backup from Settings now and then.
 
@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.3.0 (minor): guided key setup with paste and key check, request for persistent storage.
 - 0.2.0 (minor): web hosting, app icon, full-screen launch.
 - 0.1.0: first release.
 
