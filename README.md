@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.4.0 (minor): share a movie by link; friends can view and save it without a key.
 - 0.3.0 (minor): guided key setup with paste and key check, request for persistent storage.
 - 0.2.0 (minor): web hosting, app icon, full-screen launch.
 - 0.1.0: first release.

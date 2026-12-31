@@ -46,14 +46,15 @@ footer{margin-top:28px;font-size:12px;color:#888}
 <nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
 <script>
 "use strict";
-const VERSION="0.3.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.4.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
- if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};}
+ if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
+  if(location.hash.startsWith("#/s/")){S.movies=[];save()}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -103,8 +104,9 @@ async function match(m){
 let syncing=false;
 async function sync(){
  if(!S.key||syncing)return;syncing=true;
- const todo=S.movies.filter(m=>!m.d&&!m.missing);
- try{for(let i=0;i<todo.length;i++){status(`Loading movie ${i+1} of ${todo.length}…`);await match(todo[i]);save();if(route()[0]==="list")drawList()}status("")}
+ const todo=S.movies.filter(m=>m.limited||(!m.d&&!m.missing));
+ try{for(let i=0;i<todo.length;i++){status(`Loading movie ${i+1} of ${todo.length}…`);const t=todo[i];if(t.limited){t.d=await details(t.d.id);t.limited=false}else await match(t);save();if(route()[0]==="list")drawList()}
+  if(route()[0]==="m")redraw();status("")}
  catch(e){status(e.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":e.message)}
  syncing=false;
 }
@@ -125,6 +127,7 @@ function itemHtml(m){
  <p class="gold">${d?.score?"★ "+d.score+" · ":""}<span class="g">${esc(d?.year||m.year)}${d?" · "+esc(d.genres.slice(0,2).map(g=>g.name).join(", ")):""}</span></p>
  ${d?`<p class="g">${esc(d.cast.slice(0,3).map(c=>c.name).join(", "))}</p><p class="clamp">${esc(d.plot)}</p>`:""}
  ${m.rating?`<p class="g">You: ${RATINGS[m.rating]}</p>`:""}
+ ${m.limited?'<p class="warn">Limited info: add a key for full details</p>':""}
  ${m.missing?'<p class="warn">Not found on TMDB</p>':m.check?'<p class="warn">Please check this is the right movie</p>':""}
  </div></div>`;
 }
@@ -173,6 +176,8 @@ function viewMovie(uid){
  <p class="g">${esc(d?.year||m.year)}${d?.runtime?" · "+Math.floor(d.runtime/60)+"h "+d.runtime%60+"m":""}</p>
  <p class="g">${d?esc(d.genres.map(g=>g.name).join(", ")):""}</p>${d?.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}</div></div>
  ${m.check||m.missing?`<div class="box"><p class="warn">${m.missing?"This title was not found.":"This may not be the movie you meant."}</p><div class="row">${m.check?'<button data-ok>It is right</button>':""}<button data-wrong>Search for another</button></div></div>`:""}
+ ${m.limited?'<div class="box"><p class="warn">Limited info, saved from a shared link.</p><p class="g">Add your free TMDB key and the full details load by themselves.</p><a href="#/settings">Add a key</a></div>':""}
+ ${d?`<div class="box"><button data-share>Share with a friend</button><p><label class="g"><input type="checkbox" id="incr"> Include my rating</label></p><input id="msg" maxlength="140" placeholder="Short message (optional)" aria-label="Message"></div>`:""}
  <div class="box"><label><input type="checkbox" id="w" ${m.watched?"checked":""}> Watched</label>
  ${m.watched?`<p><label class="g">Date (optional) <input type="date" id="date" value="${esc(m.date||"")}"></label></p>`:""}
  <p class="g" style="margin-top:10px">Your rating</p>
@@ -186,6 +191,72 @@ function viewMovie(uid){
  <h2>Main cast</h2>${d.cast.map(c=>`<div class="person">${poster(c.photo,c.name)}<div>${esc(c.name)}<p class="g">${esc(c.as)}</p></div></div>`).join("")||'<p class="g">Not listed yet.</p>'}
  <h2>Reviews</h2>${d.reviews.map(r=>`<div class="box"><p class="gold">${r.stars?"★ "+Number(r.stars)+"/10 · ":""}<span class="g">${esc(r.who)}</span></p><p class="g" style="white-space:pre-wrap">${esc(r.text)}</p></div>`).join("")||'<p class="g">No reviews on TMDB yet.</p>'}`:""}
  <div class="row" style="justify-content:space-between;margin-top:24px"><button data-archive>${m.archived?"Restore from archive":"Archive"}</button><button class="danger" data-delete>Delete forever</button></div>`;
+}
+
+/* Sharing: the movie travels inside the link, so the friend needs no key */
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const pipe=async(u,stream)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(stream)).arrayBuffer());
+async function encodeShare(o){const u=new TextEncoder().encode(JSON.stringify(o));
+ return window.CompressionStream?"z"+b64(await pipe(u,new CompressionStream("deflate-raw"))):"j"+b64(u)}
+async function decodeShare(t){
+ if(!t||t.length>8000)throw 0;
+ let u=unb64(t.slice(1));if(t[0]==="z")u=await pipe(u,new DecompressionStream("deflate-raw"));
+ if(u.length>30000)throw 0;
+ const o=JSON.parse(new TextDecoder().decode(u));
+ const str=(v,n=200)=>typeof v==="string"?v.slice(0,n):"",arr=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+ if(!Number.isInteger(o.id)||o.id<1||!str(o.t))throw 0;
+ return {rating:RATINGS[o.r]?o.r:"",msg:str(o.m,140),on:str(o.on,10),region:str(o.rg,2),
+  d:{id:o.id,title:str(o.t),year:str(o.y,4),date:"",runtime:Number(o.rt)||0,genres:arr(o.g,6).map(n=>({id:0,name:str(n,40)})),
+   score:Number(o.s)?Number(o.s).toFixed(1):"",poster:safePath(o.p),backdrop:safePath(o.b),plot:str(o.o,900),director:arr(o.d,3).map(n=>str(n,80)),
+   cast:arr(o.c,5).map(c=>({name:str(c?.[0],80),as:str(c?.[1],80),photo:null})),keywords:[],
+   videos:arr(o.v,2).filter(k=>/^[\w-]{1,20}$/.test(k)).map(k=>({key:k,name:"Trailer"})),reviews:[],
+   stream:arr(o.st,6).map(n=>str(n,60)),rent:arr(o.rn,6).map(n=>str(n,60)),buy:[],rel:[],at:Date.now()}};
+}
+let pending=null;
+async function prepareShare(m){
+ const d=m.d,job={uid:m.uid};pending=job;
+ fetch(IMG+"w342"+safePath(d.poster)).then(r=>r.ok?r.blob():null).then(b=>{if(b)job.file=new File([b],"poster.jpg",{type:"image/jpeg"})}).catch(()=>{});
+ job.make=async()=>{
+  const o={id:d.id,t:d.title,y:d.year,g:d.genres.map(g=>g.name),rt:d.runtime,s:d.score,p:d.poster,b:d.backdrop,o:d.plot.slice(0,600),d:d.director,
+   c:d.cast.slice(0,5).map(c=>[c.name,c.as]),v:d.videos.map(v=>v.key),st:d.stream.slice(0,6),rn:d.rent.slice(0,6),rg:S.region,on:new Date(d.at||Date.now()).toISOString().slice(0,10)};
+  if($("#incr")?.checked&&m.rating)o.r=m.rating;
+  const msg=$("#msg")?.value.trim();if(msg)o.m=msg;
+  return location.href.split("#")[0]+"#/s/"+await encodeShare(o);
+ };
+}
+async function share(m){
+ try{
+  const link=await pending.make(),text=`${titleOf(m)} (${m.d.year})`;
+  if(pending.file&&navigator.canShare?.({files:[pending.file]}))await navigator.share({files:[pending.file],text:text+"\n"+link});
+  else if(navigator.share)await navigator.share({title:text,text,url:link});
+  else{await navigator.clipboard.writeText(link);status("Link copied.")}
+ }catch(e){if(e.name!=="AbortError")try{await navigator.clipboard.writeText(await pending.make());status("Link copied.")}catch(x){status("Could not share from this browser.")}}
+}
+let shared=null;
+async function viewShared(code){
+ $("#app").innerHTML='<p class="g">Opening…</p>';shared=null;
+ try{shared=await decodeShare(code)}catch(e){$("#app").innerHTML='<h1>That link is broken</h1><p class="g">Ask your friend to send it again.</p>';return}
+ if(route()[1]!==code)return;
+ const {d,rating,msg,on,region}=shared,have=S.movies.find(m=>m.d?.id===d.id);
+ $("#app").innerHTML=`<div class="hero" ${d.backdrop?`style="background-image:url('${IMG}w780${d.backdrop}')"`:""}></div>
+ <div class="head">${poster(d.poster,d.title)}<div><h1 style="margin:0">${esc(d.title)}</h1><p class="g">${esc(d.year)}${d.runtime?" · "+Math.floor(d.runtime/60)+"h "+d.runtime%60+"m":""}</p>
+ <p class="g">${esc(d.genres.map(g=>g.name).join(", "))}</p>${d.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}</div></div>
+ <div class="box"><p>A friend shared this with you.</p>${msg?`<p>“${esc(msg)}”</p>`:""}${rating?`<p class="gold">Their rating: ${RATINGS[rating]}</p>`:""}
+ <div class="row">${have?`<a class="btn" href="#/m/${esc(have.uid)}">Open in your list</a>`:"<button data-addshared>Add to my list</button>"}<a class="btn" href="#/list">My list</a></div>
+ ${S.key?"":'<p class="g">No key needed to view or save this.</p>'}</div>
+ ${d.stream.length||d.rent.length?`<h2>Where to watch (${esc(region)})</h2>${d.stream.length?`<p>Stream: ${esc(d.stream.join(", "))}</p>`:""}${d.rent.length?`<p>Rent: ${esc(d.rent.join(", "))}</p>`:""}<p class="g">From JustWatch, as of ${esc(on)}.</p>`:""}
+ ${d.videos.length?`<h2>Trailers</h2><div class="tr">${d.videos.map(v=>`<a href="https://www.youtube.com/watch?v=${v.key}" target="_blank" rel="noopener"><img alt="" src="https://img.youtube.com/vi/${v.key}/mqdefault.jpg"><span class="g">▶ ${esc(v.name)}</span></a>`).join("")}</div>`:""}
+ <h2>Plot</h2><p>${esc(d.plot)}</p>${d.director.length?`<p class="g">Directed by ${esc(d.director.join(", "))}</p>`:""}
+ <h2>Main cast</h2>${d.cast.map(c=>`<p>${esc(c.name)} <span class="g">${esc(c.as)}</span></p>`).join("")}
+ <p><a href="https://www.themoviedb.org/movie/${d.id}" target="_blank" rel="noopener">More on TMDB</a></p>
+ <footer>Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>`;
+}
+async function addShared(){
+ const d=shared.d;
+ if(S.key){try{await addById(d.id)}catch(e){status(e.message)}}
+ if(!S.movies.some(m=>m.d?.id===d.id)){S.movies.unshift({uid:"t"+d.id+"-"+Date.now(),title:d.title,year:Number(d.year)||"",d,limited:true});save()}
+ location.hash="#/m/"+S.movies.find(m=>m.d?.id===d.id).uid;
 }
 
 /* Taste: weight every feature of the movies you watched or rated */
@@ -286,7 +357,8 @@ function viewSettings(){
 let armed=null;
 function render(){
  const [v,id]=route();armed=null;
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings}[v]||viewList)();
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,s:()=>viewShared(id)}[v]||viewList)();
+ if(v==="m"&&find(id)?.d)prepareShare(find(id));
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+v));
 }
 const current=()=>find(route()[1]);
@@ -299,6 +371,8 @@ document.addEventListener("click",async e=>{
  const x=b.dataset,m=current();
  if("filter" in x){filter=x.filter;redraw()}
  else if("sfilter" in x){sfilter=x.sfilter;redraw()}
+ else if("share" in x){await share(m)}
+ else if("addshared" in x){b.disabled=true;await addShared()}
  else if("back" in x){history.length>1?history.back():location.hash="#/list"}
  else if("add" in x){b.disabled=true;b.textContent="Adding…";try{await addById(Number(x.add));b.textContent="Added";drawList();drawSuggestions()}catch(err){status(err.message);b.disabled=false;b.textContent="Add"}}
  else if("dismiss" in x){const d=S.cand[x.dismiss];S.dismissed[x.dismiss]=d?features(d).map(f=>f.join(":")):[];save();drawSuggestions()}
@@ -323,7 +397,7 @@ document.addEventListener("click",async e=>{
 });
 async function refreshAll(){
  if(!S.key){status("Add your TMDB key first.");return}
- try{const list=S.movies.filter(m=>m.d);for(let i=0;i<list.length;i++){status(`Refreshing ${i+1} of ${list.length}…`);list[i].d=await details(list[i].d.id)}S.cand={};save();status("");await sync()}
+ try{const list=S.movies.filter(m=>m.d);for(let i=0;i<list.length;i++){status(`Refreshing ${i+1} of ${list.length}…`);list[i].d=await details(list[i].d.id);list[i].limited=false}S.cand={};save();status("");await sync()}
  catch(e){status(e.message)}
 }
 document.addEventListener("submit",e=>{e.preventDefault();search()});

@@ -29,6 +29,10 @@ Proposed extras (not requested):
 - Sign in and sync to an online database, so data survives a lost or reset phone. Movie night events need the same database.
 - Automatic backup until then
 
+## Sharing
+- Small server (for example Cloudflare Workers, free tier): short links, WhatsApp link preview, full data for friends without a key. The TMDB key is stored on the server, with limits on use.
+- Share inside the app with friends who have it: sign-in, friends list, permission to share, careful handling of contacts
+
 ## Also discussed
 - Android APK, built manually only
 - AI: natural-language search and reading your notes for better suggestions
