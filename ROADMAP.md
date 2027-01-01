@@ -29,7 +29,7 @@ Proposed extras (not requested):
 - Sign in and sync to an online database, so data survives a lost or reset phone. Movie night events need the same database.
 - Automatic backup until then
 
-## Movie nights: decided (2027-01-01)
+## Movie nights: first version built in 0.16.0
 - Join: invite link and a name, no password
 - Suggestions: up to 2 per member per night
 - Voting: yes to any you would watch; most votes wins, host breaks ties

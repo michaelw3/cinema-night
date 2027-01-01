@@ -12,6 +12,8 @@ const KEEP_DAYS = 30;
 const BACKUP_MAX = 100000;   // characters per backup
 const BACKUP_COUNT = 1000;   // backups in total
 const BACKUP_DAYS = 365;     // removed if not saved again for this long
+const NIGHT_COUNT = 500;       // movie nights in total
+const NIGHT_DAYS = 60;         // removed if unchanged for this long
 const minutes = new Map();
 let ready = false, cleaned = "";
 
@@ -38,7 +40,8 @@ async function setup(env) {
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS usage (day TEXT, net TEXT, dev TEXT, n INTEGER, PRIMARY KEY (day, net, dev)) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS blocked (net TEXT PRIMARY KEY) WITHOUT ROWID"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (id TEXT PRIMARY KEY, data TEXT, day TEXT) WITHOUT ROWID")
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (id TEXT PRIMARY KEY, data TEXT, day TEXT) WITHOUT ROWID"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS nights (id TEXT PRIMARY KEY, data TEXT, ver INTEGER, day TEXT) WITHOUT ROWID")
   ]);
   ready = true;
 }
@@ -56,7 +59,8 @@ async function count(req, url, env) {
   if (mine >= PER_DAY || all >= NETWORK_PER_DAY) return [429, "Daily limit reached. It resets at midnight UTC."];
   await env.DB.prepare("INSERT INTO usage VALUES (?, ?, ?, 1) ON CONFLICT (day, net, dev) DO UPDATE SET n = n + 1").bind(day, net, dev).run();
   if (cleaned !== day) { cleaned = day; await env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(today(KEEP_DAYS)).run();
-    await env.DB.prepare("DELETE FROM backups WHERE day < ?").bind(today(BACKUP_DAYS)).run(); }
+    await env.DB.prepare("DELETE FROM backups WHERE day < ?").bind(today(BACKUP_DAYS)).run();
+    await env.DB.prepare("DELETE FROM nights WHERE day < ?").bind(today(NIGHT_DAYS)).run(); }
   return null;
 }
 
@@ -130,6 +134,136 @@ async function backup(req, id, env, text) {
   return text("Saved", 200);
 }
 
+/* Movie nights: one row per night holding a small document.
+   Members are known by a random secret made on their phone; only its hash is kept. */
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const random = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => (b % 36).toString(36)).join("");
+const clip = (v, n) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, n);
+const whole = (v, min, max, other) => Number.isInteger(v) && v >= min && v <= max ? v : other;
+
+function details(d, b) {
+  d.title = clip(b.title, 60) || d.title || "Movie night";
+  d.when = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(b.when) ? b.when : "";
+  d.place = clip(b.place, 80);
+}
+
+/* Changes the night. Returns an error message if that is not allowed. */
+function change(d, me, b, hash) {
+  const host = me && me.id === d.host;
+  if (b.do === "join") {
+    if (me) return null;
+    const name = clip(b.name, 30);
+    if (!name) return "Type your name.";
+    if (d.members.length >= 30) return "This movie night is full.";
+    d.members.push({ id: random(6), name, h: hash, rsvp: "" });
+    return null;
+  }
+  if (!me) return "Join this movie night first.";
+  const movie = d.movies.find(m => m.id === b.movie?.id || m.id === b.id);
+  const item = d.items.find(i => i.id === b.id);
+  const drop = who => {
+    d.members = d.members.filter(m => m.id !== who);
+    d.movies.forEach(m => { m.votes = m.votes.filter(v => v !== who); });
+    d.items.forEach(i => { if (i.by === who) i.by = null; });
+  };
+  if (b.do === "rsvp") me.rsvp = ["yes", "no"].includes(b.v) ? b.v : "";
+  else if (b.do === "suggest") {
+    const x = b.movie || {};
+    if (d.winner) return "Voting is closed.";
+    if (!Number.isInteger(x.id) || x.id < 1 || !clip(x.title, 200)) return "Not a movie.";
+    if (movie) return "Already suggested.";
+    if (d.movies.filter(m => m.by === me.id).length >= d.maxSuggest) return "You have no suggestions left.";
+    if (d.movies.length >= 40) return "The list is full.";
+    d.movies.push({ id: x.id, title: clip(x.title, 200), year: clip(x.year, 4), poster: /^\/[\w.-]+$/.test(x.poster || "") ? x.poster : "", by: me.id, votes: [] });
+  } else if (b.do === "unsuggest") {
+    if (d.winner) return "Voting is closed.";
+    if (movie && (host || movie.by === me.id)) d.movies = d.movies.filter(m => m !== movie);
+  } else if (b.do === "vote") {
+    if (d.winner) return "Voting is closed.";
+    if (!movie) return null;
+    if (movie.votes.includes(me.id)) movie.votes = movie.votes.filter(v => v !== me.id);
+    else if (d.maxVotes && d.movies.filter(m => m.votes.includes(me.id)).length >= d.maxVotes) return "You have no votes left.";
+    else movie.votes.push(me.id);
+  } else if (b.do === "addItem") {
+    const text = clip(b.text, 60);
+    if (!text) return null;
+    if (d.items.length >= 50) return "The list is full.";
+    d.items.push({ id: random(6), text, added: me.id, by: null });
+  } else if (b.do === "take") {
+    if (!item) return null;
+    if (item.by === me.id) item.by = null;
+    else if (item.by && d.members.some(m => m.id === item.by)) return "Someone already took that.";
+    else item.by = me.id;
+  } else if (b.do === "removeItem") {
+    if (item && (host || item.added === me.id)) d.items = d.items.filter(i => i !== item);
+  } else if (b.do === "say") {
+    const text = clip(b.text, 300);
+    if (text) d.chat = [...d.chat, { by: me.id, name: me.name, text, at: Date.now() }].slice(-100);
+  } else if (b.do === "leave") {
+    if (host) return "The host can't leave. End the movie night instead.";
+    drop(me.id);
+  } else if (!host) return "Only the host can do that.";
+  else if (b.do === "settings") {
+    details(d, b);
+    d.maxSuggest = whole(b.maxSuggest, 1, 10, d.maxSuggest);
+    d.maxVotes = whole(b.maxVotes, 0, 20, d.maxVotes);
+  } else if (b.do === "pick") { if (movie) d.winner = movie.id; }
+  else if (b.do === "reopen") d.winner = null;
+  else if (b.do === "kick") { if (b.id !== me.id) drop(b.id); }
+  else return "Unknown action.";
+  return null;
+}
+
+/* What one person may see */
+function view(d, me) {
+  const host = d.members.find(m => m.id === d.host);
+  if (!me) return { joined: false, title: d.title, when: d.when, host: host?.name || "" };
+  const { members, ...rest } = d;
+  return { ...rest, joined: true, you: me.id, members: members.map(({ h, ...m }) => m) };
+}
+
+async function night(req, url, id, env, text) {
+  if (Number(req.headers.get("Content-Length")) > 4000) return text("Too big", 413);
+  let b;
+  try { const raw = await req.text(); if (raw.length > 4000) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
+  if (!b || !/^[a-z0-9]{20,64}$/.test(b.token)) return text("Bad request", 400);
+  /* Looking is free; changing counts against the daily limit */
+  if (b.do === "get") { if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests. Try again in a minute.", 429); await setup(env); }
+  else { const no = await count(req, url, env); if (no) return text(no[1], no[0]); }
+  const hash = await sha256(b.token);
+
+  if (!id) {
+    if (b.do !== "create") return text("Bad request", 400);
+    const name = clip(b.name, 30);
+    if (!name) return text("Type your name.", 400);
+    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM nights").first()).n >= NIGHT_COUNT) return text("The server has no room for new movie nights", 507);
+    const me = { id: random(6), name, h: hash, rsvp: "yes" };
+    const d = { host: me.id, maxSuggest: 2, maxVotes: 0, winner: null, members: [me], movies: [], items: [], chat: [] };
+    details(d, b);
+    const key = random(16);
+    await env.DB.prepare("INSERT INTO nights VALUES (?, ?, 1, ?)").bind(key, JSON.stringify(d), today()).run();
+    return text(JSON.stringify({ id: key, ver: 1, ...view(d, me) }), 200);
+  }
+
+  /* Retried if somebody else changed the night in the same moment */
+  for (let tries = 0; tries < 5; tries++) {
+    const row = await env.DB.prepare("SELECT data, ver FROM nights WHERE id = ?").bind(id).first();
+    if (!row) return text("This movie night is over.", 404);
+    const d = JSON.parse(row.data), me = d.members.find(m => m.h === hash);
+    if (b.do === "get") return text(JSON.stringify({ id, ver: row.ver, ...view(d, me) }), 200);
+    if (b.do === "end") {
+      if (me?.id !== d.host) return text("Only the host can do that.", 403);
+      await env.DB.prepare("DELETE FROM nights WHERE id = ?").bind(id).run();
+      return text("{}", 200);
+    }
+    const no = change(d, me, b, hash);
+    if (no) return text(no, 400);
+    const done = await env.DB.prepare("UPDATE nights SET data = ?, ver = ver + 1, day = ? WHERE id = ? AND ver = ?").bind(JSON.stringify(d), today(), id, row.ver).run();
+    if ((done.meta?.changes ?? done.changes) === 1) return text(JSON.stringify({ id, ver: row.ver + 1, ...view(d, d.members.find(m => m.h === hash)) }), 200);
+  }
+  return text("Busy, try again.", 503);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = new URL(APP).origin;
@@ -150,6 +284,11 @@ export default {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
         if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
         return text(req.cf?.country || "", 200);
+      }
+      const n = url.pathname.match(/^\/api\/night(?:\/([a-z0-9]{16}))?$/);
+      if (n && req.method === "POST") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        return await night(req, url, n[1], env, text);
       }
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
