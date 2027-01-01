@@ -29,6 +29,13 @@ Proposed extras (not requested):
 - Sign in and sync to an online database, so data survives a lost or reset phone. Movie night events need the same database.
 - Automatic backup until then
 
+## Movie nights: decided (2027-01-01)
+- Join: invite link and a name, no password
+- Suggestions: up to 2 per member per night
+- Voting: yes to any you would watch; most votes wins, host breaks ties
+- Details: date, time, place, coming / not coming
+- After: winner is added to each member's list; ratings stay private
+
 ## Sharing
 - Small server (for example Cloudflare Workers, free tier): short links, WhatsApp link preview, full data for friends without a key. The TMDB key is stored on the server, with limits on use.
 - Share inside the app with friends who have it: sign-in, friends list, permission to share, careful handling of contacts

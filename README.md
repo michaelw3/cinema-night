@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.7.0 (minor): support for the sharing server in `server/` (off until its address is set).
 - 0.6.3 (patch): search results already in your list open the movie.
 - 0.6.2 (patch): marking watched fills today's date; tap the Watched line to change it.
 - 0.6.1 (patch): movie header appears gradually while scrolling.

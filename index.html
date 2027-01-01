@@ -74,7 +74,9 @@ dialog{max-height:85vh;overflow:auto}
 <nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
 <script>
 "use strict";
-const VERSION="0.6.3",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+/* Sharing server address (see server/README.md). Empty = off. */
+const SERVER="";
+const VERSION="0.7.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -82,7 +84,7 @@ const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
  if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
-  if(location.hash.startsWith("#/s/")){S.movies=[];save()}}
+  if(/^#\/[st]\//.test(location.hash)){S.movies=[];save()}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -92,6 +94,7 @@ const initials=t=>esc(String(t).split(/\s+/).map(w=>w[0]).slice(0,2).join("").to
 const poster=(path,title)=>safePath(path)?`<img class="poster" loading="lazy" alt="" src="${IMG}w185${safePath(path)}">`:`<div class="poster">${initials(title)}</div>`;
 
 async function api(path,params={}){
+ if(!S.key&&SERVER&&/^\/movie\/\d+$/.test(path)){const r=await fetch(SERVER+"/api"+path);if(!r.ok)throw new Error("Sharing server error "+r.status);return r.json()}
  const u=new URL("https://api.themoviedb.org/3"+path);
  for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
  const opt={};
@@ -131,8 +134,8 @@ async function match(m){
 }
 let syncing=false;
 async function sync(){
- if(!S.key||syncing)return;syncing=true;
- const todo=S.movies.filter(m=>m.limited||(!m.d&&!m.missing));
+ if((!S.key&&!SERVER)||syncing)return;syncing=true;
+ const todo=S.movies.filter(m=>m.limited||(S.key&&!m.d&&!m.missing));
  try{for(let i=0;i<todo.length;i++){status(`Loading movie ${i+1} of ${todo.length}…`);const t=todo[i];if(t.limited){t.d=await details(t.d.id);t.limited=false}else await match(t);save();if(route()[0]==="list")drawList()}
   if(route()[0]==="m"||route()[0]==="list")redraw();status("")}
  catch(e){status(e.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":e.message)}
@@ -293,8 +296,10 @@ async function decodeShare(t){
 let pending=null;
 async function prepareShare(m){
  const d=m.d,job={uid:m.uid};pending=job;
- fetch(IMG+"w342"+safePath(d.poster)).then(r=>r.ok?r.blob():null).then(b=>{if(b)job.file=new File([b],"poster.jpg",{type:"image/jpeg"})}).catch(()=>{});
+ if(!SERVER)fetch(IMG+"w342"+safePath(d.poster)).then(r=>r.ok?r.blob():null).then(b=>{if(b)job.file=new File([b],"poster.jpg",{type:"image/jpeg"})}).catch(()=>{});
  job.make=async()=>{
+  if(SERVER){const q=new URLSearchParams();if($("#incr")?.checked&&m.rating)q.set("r",m.rating);const n=$("#msg")?.value.trim();if(n)q.set("n",n);
+   return SERVER+"/m/"+d.id+(String(q)?"?"+q:"")}
   const o={id:d.id,t:d.title,y:d.year,g:d.genres.map(g=>g.name),rt:d.runtime,s:d.score,p:d.poster,b:d.backdrop,o:d.plot.slice(0,600),d:d.director,
    c:d.cast.slice(0,5).map(c=>[c.name,c.as]),v:d.videos.map(v=>v.key),st:d.stream.slice(0,6),rn:d.rent.slice(0,6),rg:S.region,on:new Date(d.at||Date.now()).toISOString().slice(0,10)};
   if($("#incr")?.checked&&m.rating)o.r=m.rating;
@@ -311,10 +316,16 @@ async function share(m){
  }catch(e){if(e.name!=="AbortError")try{await navigator.clipboard.writeText(await pending.make());status("Link copied.")}catch(x){status("Could not share from this browser.")}}
 }
 let shared=null;
-async function viewShared(code){
- $("#app").innerHTML='<p class="g">Opening…</p>';shared=null;
- try{shared=await decodeShare(code)}catch(e){$("#app").innerHTML='<h1>That link is broken</h1><p class="g">Ask your friend to send it again.</p>';return}
- if(route()[1]!==code)return;
+/* Short link from the sharing server: #/t/<movie id>/<rating>/<message> */
+async function fromServer(id,rating,msg){
+ if(!/^[1-9]\d{0,9}$/.test(id)||(!S.key&&!SERVER))throw 0;
+ let note="";try{note=decodeURIComponent(msg||"")}catch(e){}
+ return {rating:RATINGS[rating]?rating:"",msg:note.slice(0,140),on:day(),region:S.region,full:true,d:await details(id)};
+}
+async function viewShared(code,short){
+ $("#app").innerHTML='<p class="g">Opening…</p>';shared=null;const at=location.hash;
+ try{shared=short?await fromServer(...short):await decodeShare(code)}catch(e){$("#app").innerHTML='<h1>Could not open that link</h1><p class="g">Check your connection, or ask your friend to send it again.</p>';return}
+ if(location.hash!==at)return;
  const {d,rating,msg,on,region}=shared,have=S.movies.find(m=>m.d?.id===d.id);
  $("#app").innerHTML=`<div class="hero" ${d.backdrop?`style="background-image:url('${IMG}w780${d.backdrop}')"`:""}></div>
  <div class="head">${poster(d.poster,d.title)}<div><h1 style="margin:0">${esc(d.title)}</h1><p class="g">${esc(d.year)}${d.runtime?" · "+Math.floor(d.runtime/60)+"h "+d.runtime%60+"m":""}</p>
@@ -332,7 +343,8 @@ async function viewShared(code){
 async function addShared(){
  const d=shared.d;
  if(S.key){try{await addById(d.id)}catch(e){status(e.message)}}
- if(!S.movies.some(m=>m.d?.id===d.id)){S.movies.unshift({uid:"t"+d.id+"-"+Date.now(),title:d.title,year:Number(d.year)||"",d,limited:true});save()}
+ const full=shared.full;
+ if(!S.movies.some(m=>m.d?.id===d.id)){S.movies.unshift({uid:"t"+d.id+"-"+Date.now(),title:d.title,year:Number(d.year)||"",d,limited:!full});save()}
  location.hash="#/m/"+S.movies.find(m=>m.d?.id===d.id).uid;
 }
 
@@ -434,7 +446,7 @@ function viewSettings(){
 let armed=null;
 function render(){
  const [v,id]=route();armed=null;
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,s:()=>viewShared(id)}[v]||viewList)();
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1))}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+v));
