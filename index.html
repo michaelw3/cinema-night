@@ -166,7 +166,7 @@ const HE={
 "Suggested by {n}":"הוצע על ידי {n}","Votes: {n}":"קולות: {n}","Pick":"בחירה בסרט","No suggestions yet.":"אין עדיין הצעות.","Reopen voting":"פתיחת ההצבעה מחדש","Vote for every movie you would watch.":"הצביעו לכל סרט שתרצו לראות.","Votes each: {n}":"קולות לכל אחד: {n}","Suggest a movie ({n} left)":"הצעת סרט (נותרו {n})","Suggest a movie":"הצעת סרט",
 "Who brings what":"מי מביא מה","I'll bring it":"אני מביא","Popcorn, drinks…":"פופקורן, שתייה…","Add an item":"הוספת פריט","Chat":"צ'אט","Send":"שליחה","Host settings":"הגדרות המארח","Suggestions per person":"הצעות לכל אחד","Votes per person":"קולות לכל אחד","No limit":"ללא הגבלה","Remove {n}":"הסרת {n}","End this movie night":"סיום המפגש","Leave this movie night":"עזיבת המפגש",
 "End this movie night for everyone?":"לסיים את המפגש לכולם?","Leave this movie night?":"לעזוב את המפגש?","Remove this person?":"להסיר את המשתתף?","Only movies from your own list can be suggested without a key.":"בלי מפתח אפשר להציע רק סרטים מהרשימה שלך.",
-"Type your name.":"הקלידו את שמכם.","This movie night is full.":"המפגש מלא.","Join this movie night first.":"קודם הצטרפו למפגש.","Voting is closed.":"ההצבעה נסגרה.","Already suggested.":"כבר הוצע.","You have no suggestions left.":"לא נותרו לך הצעות.","The list is full.":"הרשימה מלאה.","You have no votes left.":"לא נותרו לך קולות.","Someone already took that.":"מישהו כבר לקח את זה.","Only the host can do that.":"רק המארח יכול לעשות זאת.","This movie night is over.":"המפגש הסתיים.","Movie nights aren't set up on the server yet.":"מפגשי סרט עדיין לא מוגדרים בשרת.","Busy, try again.":"עסוק, נסו שוב.",
+"No TMDB key on this phone":"אין מפתח TMDB בטלפון הזה","You can join, vote, chat and choose what to bring. You can suggest only movies already in your own list.":"אפשר להצטרף, להצביע, לכתוב בצ'אט ולבחור מה להביא. אפשר להציע רק סרטים שכבר ברשימה שלכם.","Searching without a key is waiting for permission from TMDB, the movie data service.":"חיפוש בלי מפתח ממתין לאישור מ-TMDB, שירות נתוני הסרטים.","Add a free key in Settings":"הוספת מפתח חינמי בהגדרות","You can add a free key in Settings after joining.":"אחרי ההצטרפות אפשר להוסיף מפתח חינמי בהגדרות.","Type your name.":"הקלידו את שמכם.","This movie night is full.":"המפגש מלא.","Join this movie night first.":"קודם הצטרפו למפגש.","Voting is closed.":"ההצבעה נסגרה.","Already suggested.":"כבר הוצע.","You have no suggestions left.":"לא נותרו לך הצעות.","The list is full.":"הרשימה מלאה.","You have no votes left.":"לא נותרו לך קולות.","Someone already took that.":"מישהו כבר לקח את זה.","Only the host can do that.":"רק המארח יכול לעשות זאת.","This movie night is over.":"המפגש הסתיים.","Movie nights aren't set up on the server yet.":"מפגשי סרט עדיין לא מוגדרים בשרת.","Busy, try again.":"עסוק, נסו שוב.",
 "Language":"שפה","Back to settings":"חזרה להגדרות"
 };
 let LANG="en";
@@ -530,10 +530,13 @@ const nightFields=n=>`<input id="ntitle" dir="auto" maxlength="60" placeholder="
  <input id="nwhen" type="datetime-local" aria-label="${t("Date and time")}" value="${esc(n.when||"")}" style="margin-top:8px;width:100%">
  <input id="nplace" dir="auto" maxlength="80" placeholder="${t("Place")}" aria-label="${t("Place")}" value="${esc(n.place||"")}" style="margin-top:8px">`;
 const nameField=()=>`<input id="nname" dir="auto" maxlength="30" placeholder="${t("Your name")}" aria-label="${t("Your name")}" value="${esc(stored(NAME,""))}" style="margin-top:8px">`;
+/* Why the app looks limited without a key. Gone once search without a key is allowed */
+const keyNote=link=>canSearch()?"":`<div class="box keynote"><b>${t("No TMDB key on this phone")}</b><p class="g">${t("You can join, vote, chat and choose what to bring. You can suggest only movies already in your own list.")}</p><p class="g">${t("Searching without a key is waiting for permission from TMDB, the movie data service.")}</p><p class="g">${link?`<a href="#/settings">${t("Add a free key in Settings")}</a>`:t("You can add a free key in Settings after joining.")}</p></div>`;
 function viewNights(){
  const all=myNights();
  $("#app").innerHTML=`<h1>${t("Movie nights")}</h1>
  ${all.map(n=>`<a class="btn wide" dir="auto" href="#/n/${esc(n.id)}">${esc(n.title||t("Movie night"))}</a>`).join("")||`<p class="g">${t("Plan an evening with friends or family: suggest movies, vote and decide who brings what.")}</p>`}
+ ${keyNote(true)}
  <div class="box"><b>${t("New movie night")}</b><div style="margin-top:8px">${nightFields({})}${nameField()}</div>
  <button class="wide" data-night="create">${t("Create and invite")}</button></div>`;
 }
@@ -572,7 +575,7 @@ function drawNight(){
  const typed={},focus=document.activeElement?.id,open=$("#nset")?.open;
  document.querySelectorAll("#app input,#app select").forEach(e=>{if(e.id&&e.value!==e.defaultValue)typed[e.id]=e.value});
  if(!n.joined){$("#app").innerHTML=`<h1 dir="auto">${esc(n.title)}</h1><p class="g">${esc(nightDate(n.when))}</p>
-  <div class="box"><p>${t("{n} invites you to a movie night.",{n:esc(n.host)})}</p>${nameField()}<button class="wide" data-night="join">${t("Join")}</button></div>`}
+  <div class="box"><p>${t("{n} invites you to a movie night.",{n:esc(n.host)})}</p>${nameField()}<button class="wide" data-night="join">${t("Join")}</button></div>${keyNote(false)}`}
  else{
   const host=n.you===n.host,who=id=>n.members.find(m=>m.id===id)?.name||"?",left=n.maxSuggest-n.movies.filter(m=>m.by===n.you).length;
   const movies=[...n.movies].sort((a,b)=>b.votes.length-a.votes.length),win=n.movies.find(m=>m.id===n.winner),have=win&&S.movies.find(m=>m.d?.id===win.id);
@@ -583,7 +586,7 @@ function drawNight(){
   ${win?`<div class="box"><p class="gold">${t("We are watching")}</p><b>${esc(win.title)}</b> <span class="g">${esc(win.year)}</span>${have?`<p><a href="#/m/${esc(have.uid)}">${t("Open in your list")}</a></p>`:""}</div>`:""}
   <div class="g2"><button data-night="rsvp" data-arg="yes" class="${me.rsvp==="yes"?"on":""}">${t("Coming")}</button><button data-night="rsvp" data-arg="no" class="${me.rsvp==="no"?"no":""}">${t("Can't come")}</button></div>
   <p class="g">${n.members.map(m=>`<bdi>${esc(m.name)}</bdi>${m.rsvp==="yes"?" ✓":m.rsvp==="no"?" ✗":""}`).join(" · ")}</p>
-  <h2>${t("Movies")}</h2>
+  <h2>${t("Movies")}</h2>${keyNote(true)}
   ${movies.map(m=>`<div class="mini">${poster(m.poster,m.title)}<div style="flex:1;min-width:0"><b dir="auto">${esc(m.title)}</b> <span class="g">${esc(m.year)}</span>
    <p class="g">${t("Suggested by {n}",{n:`<bdi>${esc(who(m.by))}</bdi>`})}</p><p class="g">${m.votes.map(v=>`<bdi>${esc(who(v))}</bdi>`).join(", ")}</p>
    <div class="row">${n.winner?`<span class="gold">${t("Votes: {n}",{n:m.votes.length})}</span>`:`<button data-night="vote" data-arg="${m.id}" class="${m.votes.includes(n.you)?"on":""}" aria-pressed="${m.votes.includes(n.you)}">👍 ${m.votes.length}</button>${host?`<button data-night="pick" data-arg="${m.id}">${t("Pick")}</button>`:""}${host||m.by===n.you?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""}`}</div></div></div>`).join("")||`<p class="g">${t("No suggestions yet.")}</p>`}
@@ -609,13 +612,13 @@ function drawNight(){
 let choices=[],chooseTimer;
 function chooser(){
  const box=$("#choose");
- box.innerHTML=`<b>${t("Suggest a movie")}</b><input id="cq" type="search" dir="auto" placeholder="${t("Search")}" aria-label="${t("Search")}" style="margin:10px 0"><div id="cl"></div><button class="wide" data-night="closeChoose">${t("Close")}</button>`;
+ box.innerHTML=`<b>${t("Suggest a movie")}</b><input id="cq" type="search" dir="auto" placeholder="${t("Search")}" aria-label="${t("Search")}" style="margin:10px 0"><div id="cl"></div>${canSearch()?"":`<p class="warn">${t("Only movies from your own list can be suggested without a key.")}</p>`}<button class="wide" data-night="closeChoose">${t("Close")}</button>`;
  drawChoices("");box.showModal();
 }
 function drawChoices(q,extra=[]){
  const own=S.movies.filter(m=>m.d?.id&&!m.archived&&norm(titleOf(m)+" "+original(m)).includes(norm(q))).map(m=>({id:m.d.id,title:m.d.title,show:titleOf(m),year:m.d.year,poster:m.d.poster}));
  choices=[...own,...extra.filter(x=>!own.some(o=>o.id===x.id))].filter(x=>!night.movies.some(m=>m.id===x.id)).slice(0,30);
- $("#cl").innerHTML=choices.map(x=>`<button class="wide" data-night="suggest" data-arg="${x.id}"><bdi>${esc(x.show)}</bdi> <span class="g">${esc(x.year)}</span></button>`).join("")||`<p class="g">${t(canSearch()?"Nothing found.":"Only movies from your own list can be suggested without a key.")}</p>`;
+ $("#cl").innerHTML=choices.map(x=>`<button class="wide" data-night="suggest" data-arg="${x.id}"><bdi>${esc(x.show)}</bdi> <span class="g">${esc(x.year)}</span></button>`).join("")||`<p class="g">${t("Nothing found.")}</p>`;
 }
 function searchChoices(q){
  drawChoices(q);clearTimeout(chooseTimer);
@@ -826,7 +829,7 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
 ["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>Settings → Share this app</b> sends a friend an empty app."]],
 ["backup","Backup",["Your data stays in this browser.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
-["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","The chosen movie is added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to take it.","Without a TMDB key you can suggest only movies already in your list."]],
+["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","The chosen movie is added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to take it.","Without a TMDB key you can suggest only movies already in your list. <b>Why?</b> See Start → Why do I need a key."]],
 ["problems","Something is wrong?",["<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection and your key, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
 ["start","איך מתחילים",["פתחו את <b>הגדרות</b>, עקבו אחרי השלבים לקבלת מפתח TMDB חינמי והדביקו אותו.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
@@ -841,9 +844,10 @@ he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סר
 ["problems","משהו לא תקין?",["<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור ואת המפתח, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
 let helpTab="start";
 function viewHelp(){
- const h=HELP[LANG];
+ const h=HELP[LANG],why=OPEN?[]:[["start",...(LANG==="he"?["למה צריך מפתח?",["נתוני הסרטים מגיעים מ-TMDB. עד ש-TMDB יאשרו שימוש משותף, כל אחד צריך מפתח חינמי משלו כדי לחפש ולהוסיף סרטים.","<b>בלי מפתח</b> אפשר לקבל סרטים ורשימות מקישור, להצטרף למפגש, להצביע, לכתוב בצ'אט ולבחור מה להביא.","בלי מפתח אי אפשר לחפש סרטים חדשים, ובמפגש אפשר להציע רק סרטים שכבר ברשימה."]]:["Why do I need a key?",["Movie data comes from TMDB. Until TMDB allows shared use, everyone needs their own free key to search and add movies.","<b>Without a key</b> you can get movies and lists from a link, join a movie night, vote, chat and choose what to bring.","Without a key you can't search for new movies, and on a movie night you can suggest only movies already in your list."]])]];
+ const sections=[...why,...h.s];
  $("#app").innerHTML=`<h1>${h.title}</h1><div class="tabs">${Object.entries(h.tabs).map(([k,v])=>`<button data-htab="${k}" class="${helpTab===k?"on":""}" aria-pressed="${helpTab===k}">${v}</button>`).join("")}</div>
- ${h.s.filter(x=>x[0]===helpTab).map(x=>`<details class="box" open><summary>${x[1]}</summary><ul>${x[2].map(p=>`<li>${p}</li>`).join("")}</ul></details>`).join("")}`;
+ ${sections.filter(x=>x[0]===helpTab).map(x=>`<details class="box" open><summary>${x[1]}</summary><ul>${x[2].map(p=>`<li>${p}</li>`).join("")}</ul></details>`).join("")}`;
 }
 /* Server backup: encrypted here with a key made from the recovery code */
 const CODE="cinemaNight.backup",ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
