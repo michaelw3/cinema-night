@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.9.1 (patch): TMDB logo in Settings and About.
 - 0.9.0 (minor): About, terms and privacy page; saved movie data refreshes after 5 months; server limits and usage page. Use without a key is built but off.
 - 0.8.0 (minor): sharing server switched on (short links, previews, full details without a key).
 - 0.7.2 (patch): new app icon.

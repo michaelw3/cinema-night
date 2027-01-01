@@ -68,6 +68,7 @@ dialog{max-height:85vh;overflow:auto}
 .seen{display:block;width:100%;text-align:left;margin:0 0 8px;color:#f5c04a}
 html:has(dialog[open]){overflow:hidden}
 dialog{overscroll-behavior:contain}
+.tmdb{display:block;width:56px;height:auto;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -80,7 +81,7 @@ dialog{overscroll-behavior:contain}
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.9.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.9.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -465,6 +466,7 @@ function viewAbout(){
  <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
  <p class="g">To delete your data, clear this site's data in your browser.</p>
  <h2>Credits</h2>
+ <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
  <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. The app uses no third-party code libraries.</p>
  <p><a href="#/settings">Back to settings</a></p>`;
 }
@@ -476,7 +478,7 @@ function viewSettings(){
  <h2>Backup</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" hidden></label></div>
  <p><a href="#/about">About, terms and privacy</a></p>
- <footer>Cinema Night ${VERSION}. Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
+ <footer><img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">Cinema Night ${VERSION}. Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
  navigator.storage?.persisted?.().then(p=>{const el=$("#persist");if(el)el.textContent=p?"The browser will not clear this data automatically.":"The browser may clear this data if the phone runs low on space."});
 }
 let armed=null;
