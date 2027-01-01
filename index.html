@@ -631,7 +631,7 @@ async function nightAct(what,arg,button){
  if(what==="create"){
   const name=val("nname");if(!name){status("Type your name.");return}
   keep(NAME,name);if(button)button.disabled=true;
-  try{const me={token:token()},n=await nightCall("",{do:"create",token:me.token,name,...fields()});remember({...me,id:n.id,title:n.title});location.hash="#/n/"+n.id}
+  try{const me={token:token()},n=await nightCall("",{do:"create",token:me.token,name,...fields(),title:val("ntitle")||t("Movie night")});remember({...me,id:n.id,title:n.title});location.hash="#/n/"+n.id}
   catch(e){status(e.message==="Failed to fetch"?"Could not reach the server.":e.message);if(button)button.disabled=false}
   return}
  const n=night;if(!n)return;
