@@ -20,3 +20,7 @@ Open `<worker address>/admin`. Any user name, password = `ADMIN_KEY`. It lists l
 ## Limits
 
 300 lookups per user per day, 900 per network, 90 per minute (change at the top of `worker.js`). A user is a device on a network, so someone determined can get around the per-user limit; the network limit still applies. Network addresses are stored only scrambled, for 30 days.
+
+## Updates from GitHub
+
+Worker > Settings > Builds > Connect this repository: branch `main`, root directory `server`, no build command, deploy command `npx wrangler deploy`, build watch path `server/*`. Settings for the deploy are in `wrangler.jsonc`.

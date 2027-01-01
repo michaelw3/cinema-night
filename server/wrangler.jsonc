@@ -1,0 +1,11 @@
+// Used by Cloudflare to deploy worker.js from GitHub. Secrets stay in the dashboard.
+{
+  "name": "cinema-night",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true, // keeps variables set in the dashboard, such as OPEN
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cinema-night", "database_id": "5cb6fe44-beec-4a8d-a3aa-c06c69903398" }
+  ]
+}
