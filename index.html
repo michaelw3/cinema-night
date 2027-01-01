@@ -54,14 +54,19 @@ button.on{background:#0c447c;border-color:#85b7eb}button.no{background:#712b13;b
 .mini{display:flex;gap:12px;margin:10px 0}.mini .poster{width:72px;height:108px}
 #status{position:fixed;top:auto;bottom:62px;left:14px;right:14px;z-index:5}
 dialog{background:#222229;color:#f2f2f2;border:1px solid #555;border-radius:12px;padding:16px;width:min(88vw,340px)}dialog::backdrop{background:#000a}
+.top .mark{background:none;border:0;width:40px}.mark svg,svg.tag{display:block}
+.top .thumb{width:30px;height:44px;border-radius:4px;font-size:11px}
+b svg.tag{display:inline-block;vertical-align:-3px;margin-left:6px}
+dialog{max-height:85vh;overflow:auto}
 </style>
 </head>
 <body>
 <main><div id="status" aria-live="polite"></div><div id="app"></div></main>
+<dialog id="peek"></dialog>
 <nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
 <script>
 "use strict";
-const VERSION="0.5.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.6.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -138,13 +143,37 @@ const titleOf=m=>m.d?.title||m.title;
 function itemHtml(m){
  const d=m.d;
  return `<div class="item" role="link" tabindex="0" data-open="${esc(m.uid)}">${poster(d?.poster,titleOf(m))}<div>
- <b>${esc(titleOf(m))}</b>${m.watched?' <span title="Watched">✓</span>':""}
+ <b>${esc(titleOf(m))}${m.watched?tagIcon(true,18):""}</b>
  <p class="gold">${d?.score?"★ "+d.score+" · ":""}<span class="g">${esc(d?.year||m.year)}${d?" · "+esc(d.genres.slice(0,2).map(g=>g.name).join(", ")):""}</span></p>
  ${d?`<p class="g">${esc(d.cast.slice(0,3).map(c=>c.name).join(", "))}</p><p class="clamp">${esc(d.plot)}</p>`:""}
  ${m.rating?`<p class="g">You: ${RATINGS[m.rating]}</p>`:""}
+ ${m.remind&&!m.watched&&new Date(m.remind)>new Date()?`<p class="gold">⏰ ${when(m.remind)}</p>`:""}
  ${m.limited?'<p class="warn">Limited info: add a key for full details</p>':""}
  ${m.missing?'<p class="warn">Not found on TMDB</p>':m.check?'<p class="warn">Please check this is the right movie</p>':""}
  </div></div>`;
+}
+const tagIcon=(on,n=30)=>`<svg class="tag" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-4.5L5 22z" fill="${on?"#f5b942":"#5a5a62"}"/><path d="M8.5 9.5l2.5 2.5 4.5-4.5" fill="none" stroke="${on?"#16161a":"#c8c8cc"}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const when=v=>new Date(v).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function calendarUrl(m){
+ const pad=n=>String(n).padStart(2,"0"),f=t=>t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+"T"+pad(t.getHours())+pad(t.getMinutes())+"00";
+ const a=new Date(m.remind),b=new Date(a.getTime()+(m.d?.runtime||120)*6e4);
+ return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:"Watch: "+titleOf(m),dates:f(a)+"/"+f(b),details:"Reminder from Cinema Night"});
+}
+let genreNames=null;
+async function loadGenres(){if(!genreNames)genreNames=Object.fromEntries(((await api("/genre/movie/list")).genres||[]).map(g=>[g.id,g.name]))}
+let peeked=null;
+async function peek(id){
+ const box=$("#peek");box.innerHTML='<p class="g">Loading…</p><div class="g2"><button data-close>Close</button></div>';box.showModal();
+ try{const d=peeked=await details(id);if(!box.open)return;
+  const have=S.movies.some(m=>m.d?.id===d.id);
+  box.innerHTML=`<div class="mini" style="margin-top:0">${poster(d.poster,d.title)}<div><b>${esc(d.title)}</b>
+   <p class="gold">${d.score?"★ "+d.score+" · ":""}<span class="g">${esc(d.year)}${d.runtime?" · "+Math.floor(d.runtime/60)+"h "+d.runtime%60+"m":""}</span></p>
+   <p class="g">${esc(d.genres.map(g=>g.name).join(", "))}</p></div></div>
+   <p>${esc(d.plot)||"No plot yet."}</p><p class="g">Cast: ${esc(d.cast.map(c=>c.name).join(", "))||"not listed yet"}</p>
+   ${d.stream.length?`<p class="g">Stream: ${esc(d.stream.join(", "))} (JustWatch)</p>`:""}
+   ${d.videos[0]?`<a class="btn" style="width:100%" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(d.videos[0].key)}">▶ Trailer</a>`:""}
+   <div class="g2"><button data-close>Close</button><button data-add="${Number(d.id)}" ${have?"disabled":""}>${have?"In your list":"Add to list"}</button></div>`;
+ }catch(e){box.innerHTML=`<p class="warn">${esc(e.message)}</p><div class="g2"><button data-close>Close</button></div>`}
 }
 let filter="all",query="",genre="",addMode=false,panel="",timer;
 function viewList(){
@@ -171,9 +200,12 @@ async function search(){
  if(!S.key){box.innerHTML='<p class="warn">Add your TMDB key in Settings first.</p>';return}
  if(!query.trim())return;
  box.innerHTML='<p class="g">Searching…</p>';
- try{found=((await api("/search/movie",{query:query.trim()})).results||[]).slice(0,8);
+ try{await loadGenres().catch(()=>{});const asked=query;found=((await api("/search/movie",{query:query.trim()})).results||[]).slice(0,8);
+  if(asked!==query||!addMode)return;
   box.innerHTML=found.map(r=>{const have=S.movies.some(m=>m.d?.id===r.id);
-   return `<div class="item">${poster(r.poster_path,r.title)}<div><b>${esc(r.title)}</b> <span class="g">${esc((r.release_date||"").slice(0,4))}</span><p class="clamp">${esc(r.overview)}</p><button data-add="${Number(r.id)}" ${have?"disabled":""}>${have?"In your list":"Add"}</button></div></div>`}).join("")||'<p class="g">Nothing found.</p>';
+   return `<div class="item" data-peek="${Number(r.id)}">${poster(r.poster_path,r.title)}<div><b>${esc(r.title)}</b>
+   <p class="gold">${r.vote_count?"★ "+Number(r.vote_average).toFixed(1)+" · ":""}<span class="g">${esc((r.release_date||"").slice(0,4))} · ${esc((r.genre_ids||[]).map(i=>genreNames?.[i]).filter(Boolean).slice(0,2).join(", "))}</span></p>
+   <p class="clamp">${esc(r.overview)}</p><button data-add="${Number(r.id)}" ${have?"disabled":""}>${have?"In your list":"Add"}</button></div></div>`}).join("")||'<p class="g">Nothing found.</p>';
  }catch(e){box.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
 }
 async function addById(id){
@@ -191,26 +223,29 @@ function viewMovie(uid){
  const where=d?[["Stream",d.stream],["Rent",d.rent],["Buy",d.buy]].filter(x=>x[1].length).map(x=>`<p class="g">${x[0]}</p><div class="row">${chips(x[1])}</div>`).join(""):"";
  const act=(k,label,on)=>`<button data-panel="${k}" class="${on||panel===k?"on":""}" aria-expanded="${panel===k}">${label}</button>`;
  const panels={
-  watched:`<label class="check"><input type="checkbox" id="w" ${m.watched?"checked":""}> I watched this</label>
-   ${m.watched?`<div class="g2" style="align-items:center"><span class="g">Date (optional)</span><input type="date" id="date" value="${esc(m.date||"")}"></div>`:""}`,
+  remind:`<input type="datetime-local" id="when" aria-label="Reminder date and time" value="${esc(m.remind||(()=>{const t=new Date(Date.now()+864e5);t.setHours(20,0,0,0);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16)})())}">
+   <div class="${m.remind?"g2":""}" style="margin-top:8px"><button data-remind style="width:100%">Add to calendar</button>${m.remind?'<button data-unremind>Clear</button>':""}</div>
+   ${m.remind?`<p class="g">Set for ${when(m.remind)}. Clearing it here does not remove the calendar event.</p>`:""}`,
   rate:`<div class="g4">${Object.entries(RATINGS).map(([k,v])=>`<button data-rate="${k}" class="${m.rating===k?"on":""}" aria-pressed="${m.rating===k}">${v}</button>`).join("")}</div>
    <p class="g">What worked? Once: liked. Twice: disliked.</p>
    <div class="g4">${TAGS.map(t=>{const v=m.tags?.[t]||0;return `<button data-tag="${t}" class="${["","on","no"][v]}" aria-label="${t}${["",": liked",": disliked"][v]}">${t}</button>`}).join("")}</div>
-   <textarea id="note" rows="2" placeholder="Quick note…" aria-label="Quick note">${esc(m.note||"")}</textarea>`,
+   <textarea id="note" rows="2" placeholder="Quick note…" aria-label="Quick note">${esc(m.note||"")}</textarea>
+   ${m.watched?`<div class="g2" style="align-items:center"><span class="g">Watched on (optional)</span><input type="date" id="date" value="${esc(m.date||"")}"></div>`:""}`,
   share:`<label class="check"><input type="checkbox" id="incr" ${m.rating?"":"disabled"}> Include my rating</label>
    <input id="msg" maxlength="140" placeholder="Short message (optional)" aria-label="Message" style="margin:8px 0">
    <button data-share style="width:100%">Send to a friend</button>`};
  $("#app").innerHTML=`
- <div class="top"><button data-back aria-label="Back">←</button><b>${esc(title)}</b>${d?.score?`<span class="gold">★ ${d.score}</span>`:""}</div><div class="spacer"></div>
+ <div class="top"><button data-back aria-label="Back">←</button>${poster(d?.poster,title).replace('class="poster"','class="poster thumb"')}<b>${esc(title)}</b><button class="mark" data-watch aria-pressed="${!!m.watched}" aria-label="Watched">${tagIcon(m.watched)}</button></div><div class="spacer"></div>
  ${safePath(d?.backdrop)?`<div class="hero slim" style="background-image:url('${IMG}w780${safePath(d.backdrop)}')"></div>`:""}
  <div class="mini">${poster(d?.poster,title)}<div>
+ ${d?.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}
  <p class="g">${esc(d?.year||m.year)}${d?.runtime?" · "+Math.floor(d.runtime/60)+"h "+d.runtime%60+"m":""}</p>
  <p class="g">${d?esc(d.genres.map(g=>g.name).join(", ")):""}</p>
  ${d?.director.length?`<p class="g">Director: ${esc(d.director.join(", "))}</p>`:""}
  <p class="g">${d?esc(d.cast.slice(0,3).map(c=>c.name).join(", ")):""}</p></div></div>
  ${m.check||m.missing?`<div class="box"><p class="warn">${m.missing?"This title was not found.":"This may not be the movie you meant."}</p><div class="g2">${m.check?'<button data-ok>It is right</button>':""}<button data-wrong>Find another</button></div></div>`:""}
  ${m.limited?'<div class="box"><p class="warn">Limited info, saved from a shared link.</p><p class="g">Add your free TMDB key and the full details load by themselves.</p><a href="#/settings">Add a key</a></div>':""}
- <div class="g3">${act("watched",m.watched?"✓ Watched":"Watched",m.watched)}${act("rate",m.rating?RATINGS[m.rating]:"Rate",!!m.rating)}${d?act("share","Share"):""}</div>
+ <div class="g3">${act("rate",m.rating?RATINGS[m.rating]:"Rate",!!m.rating)}${act("remind",m.remind?"⏰ Set":"Remind me",!!m.remind)}${d?act("share","Share"):""}</div>
  ${panel?`<div class="box" style="margin:0">${panels[panel]||""}</div>`:""}
  ${d?`<h2>Plot</h2><p>${esc(d.plot)||"No plot yet."}</p>
  <h2>Where to watch (${esc(S.region)})</h2>${where||'<p class="g">No services listed for your country.</p>'}<p class="g">Streaming data from JustWatch.${d.date>new Date().toISOString().slice(0,10)?" Not released yet.":""}</p>
@@ -359,7 +394,7 @@ function drawSuggestions(){
  if(sfilter==="mine")all=all.filter(x=>x.uid);
  let own=0,fr=0;
  all=all.filter(x=>x.uid?sfilter==="mine"||++own<=6:++fr<=20);
- el.innerHTML=all.map(({d,uid,s})=>`<div class="item" ${uid?`role="link" tabindex="0" data-open="${esc(uid)}"`:""}>${poster(d.poster,d.title)}<div>
+ el.innerHTML=all.map(({d,uid,s})=>`<div class="item" ${uid?`role="link" tabindex="0" data-open="${esc(uid)}"`:`data-peek="${Number(d.id)}"`}>${poster(d.poster,d.title)}<div>
   <b>${esc(d.title)}</b> <span class="g">${esc(d.year)}</span>
   <p style="color:#97c459;font-size:13px">${s>max*.66?"Strong match":s>max*.33?"Good match":"Possible match"}${uid?" · in your list":""}</p>
   <p class="g">${esc(reason(d))}</p><p class="clamp">${esc(d.plot)}</p>
@@ -395,9 +430,14 @@ const redraw=()=>{const y=scrollY;render();scrollTo(0,y)};
 document.addEventListener("click",async e=>{
  if(e.target.closest("a,input,textarea,label"))return;
  const b=e.target.closest("button");
- if(!b){const o=e.target.closest("[data-open]");if(o)location.hash="#/m/"+o.dataset.open;return}
+ if(!b){const q=e.target.closest("[data-peek]");if(q){peek(Number(q.dataset.peek));return}
+  const o=e.target.closest("[data-open]");if(o)location.hash="#/m/"+o.dataset.open;return}
  const x=b.dataset,m=current();
- if("mode" in x){addMode=!addMode;query="";redraw();$("#q").focus()}
+ if("mode" in x){clearTimeout(timer);addMode=!addMode;redraw();if(!query)$("#q").focus()}
+ else if("close" in x){$("#peek").close()}
+ else if("watch" in x){if(m.watched){m.prev={date:m.date,rating:m.rating};m.watched=false;m.date="";m.rating=""}else{m.watched=true;m.date=m.prev?.date||"";m.rating=m.prev?.rating||""}save();redraw()}
+ else if("remind" in x){const v=$("#when").value;if(!v||new Date(v)<new Date()){status("Pick a time in the future.");return}m.remind=v;save();window.open(calendarUrl(m),"_blank","noopener");status("Save the event in your calendar.");setTimeout(()=>status(""),5000);redraw()}
+ else if("unremind" in x){delete m.remind;save();redraw()}
  else if("panel" in x){panel=panel===x.panel?"":x.panel;redraw()}
  else if("cancel" in x){$("#confirm").close()}
  else if("confirm" in x){S.movies=S.movies.filter(z=>z!==m);save();location.hash="#/list"}
@@ -406,7 +446,7 @@ document.addEventListener("click",async e=>{
  else if("share" in x){await share(m)}
  else if("addshared" in x){b.disabled=true;await addShared()}
  else if("back" in x){history.length>1?history.back():location.hash="#/list"}
- else if("add" in x){b.disabled=true;b.textContent="Adding…";try{await addById(Number(x.add));b.textContent="Added";drawList();drawSuggestions()}catch(err){status(err.message);b.disabled=false;b.textContent="Add"}}
+ else if("add" in x){b.disabled=true;b.textContent="Adding…";try{await addById(Number(x.add));b.textContent="Added";if(route()[0]==="list"){drawList();if(addMode)search()}drawSuggestions()}catch(err){status(err.message);b.disabled=false;b.textContent="Add"}}
  else if("dismiss" in x){const d=S.cand[x.dismiss];S.dismissed[x.dismiss]=d?features(d).map(f=>f.join(":")):[];save();drawSuggestions()}
  else if("rate" in x){m.rating=m.rating===x.rate?"":x.rate;if(m.rating)m.watched=true;save();redraw()}
  else if("tag" in x){m.tags=m.tags||{};m.tags[x.tag]=((m.tags[x.tag]||0)+1)%3;save();redraw()}
@@ -438,7 +478,6 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
  const t=e.target;
- if(t.id==="w"){const m=current();m.watched=t.checked;if(!t.checked){m.date="";m.rating=""}save();redraw()}
  if(t.id==="genre"){genre=t.value;drawList()}
  if(t.id==="date"){current().date=t.value;save()}
  if(t.id==="imp"&&t.files[0]){
@@ -449,7 +488,7 @@ document.addEventListener("change",async e=>{
  }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.open)location.hash="#/m/"+e.target.dataset.open});
-addEventListener("hashchange",()=>{panel="";clearTimeout(timer);render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{$("#peek").close();panel="";clearTimeout(timer);render();scrollTo(0,0)});
 
 load();render();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");
