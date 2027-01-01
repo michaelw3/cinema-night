@@ -35,6 +35,7 @@ Proposed extras (not requested):
 
 ## Also discussed
 - Android APK, built manually only
+  - Milestone: real reminder notifications from the app (until then, reminders go through Google Calendar)
 - AI: natural-language search and reading your notes for better suggestions
 - Use the Visuals, Music, Pacing and Ending tags in suggestions
 - Hebrew titles and right-to-left layout
