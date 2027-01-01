@@ -76,6 +76,7 @@ dialog{overscroll-behavior:contain}
 #list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .item.sel{background:#0c447c55}.tick{flex:0 0 22px;align-self:center;width:22px;height:22px;border:2px solid #888;border-radius:6px;text-align:center;line-height:20px}.item.sel .tick{background:#85b7eb;border-color:#85b7eb;color:#111}
 .bar select#listsel{flex:1;width:auto;min-width:0}
+.bar.two select{flex:1;width:auto;min-width:0}
 #selbar{position:fixed;left:0;right:0;bottom:52px;z-index:4;background:#1e1e24;border-top:1px solid #444;padding:8px 12px}#selbar[hidden]{display:none}
 #selbar div{display:flex;gap:8px}#selbar button{flex:1;margin:0}
 .pick{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #2c2c33}.pick input{width:22px;height:22px;flex:0 0 auto}.pick .poster{width:44px;height:66px}
@@ -98,7 +99,7 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.17.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.18.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -128,7 +129,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -198,8 +199,8 @@ function deviceId(){let v="";try{v=localStorage.getItem("cinemaNight.device")||"
  if(!/^[a-z0-9]{8,20}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("");try{localStorage.setItem("cinemaNight.device",v)}catch(e){}}
  return v}
 async function api(path,params={}){
- if(!S.key&&SERVER&&(OPEN?/^\/(movie\/\d+|search\/movie|genre\/movie\/list)$/:/^\/movie\/\d+$/).test(path)){
-  const q=new URLSearchParams(path.startsWith("/search")?params:{});q.set("c",deviceId());
+ if(!S.key&&SERVER&&(OPEN?/^\/(movie\/\d+|search\/movie|discover\/movie|genre\/movie\/list)$/:/^\/movie\/\d+$/).test(path)){
+  const q=new URLSearchParams(/^\/(search|discover)/.test(path)?params:{});q.set("c",deviceId());
   const r=await fetch(SERVER+"/api"+path+"?"+q);if(!r.ok)throw new Error((await r.text()).slice(0,120)||"Server error "+r.status);return r.json()}
  const u=new URL("https://api.themoviedb.org/3"+path);
  for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
@@ -375,43 +376,75 @@ let filter="all",query="",genre="",addMode=false,panel="",timer;
 function viewList(){
  const genres=[...new Set(S.movies.filter(m=>!m.archived).flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
  if(genre&&!genres.includes(genre))genre="";
+ const browse=addMode&&canSearch();if(browse)sel=null;
  $("#app").innerHTML=`<div class="titlebar"><h1>Cinema Night</h1><a class="btn" href="#/help" aria-label="${t("Help")}">?</a></div>
  ${canSearch()?"":`<div class="box" style="margin:0 0 10px"><b>${t("One-time setup")}</b><p class="g">${t("A free key loads posters, plots and trailers.")}</p>${keyForm()}</div>`}
  <form id="sf" class="bar"><input id="q" type="search" placeholder="${t(addMode?"Find a new movie on TMDB…":"Search your list…")}" aria-label="${t("Search")}" value="${esc(query)}"><button type="button" dir="ltr" data-mode class="${addMode?"on":""}" aria-pressed="${addMode}">+ TMDB</button></form>
- <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${t(f[1])}</button>`).join("")}</div>
+ ${browse?`<div class="bar two"><select id="tgenre" aria-label="${t("Genre")}">${genreOptions()}</select><select id="tyear" aria-label="${t("Year")}">${yearOptions()}</select></div>`:` <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${t(f[1])}</button>`).join("")}</div>
  <select id="genre" aria-label="Category"><option value="">${t("All genres")}</option>${genres.map(g=>`<option value="${esc(g)}" ${g===genre?"selected":""}>${esc(t(g))}</option>`).join("")}</select></div>
  <div class="bar"><select id="listsel" aria-label="List"><option value="">${t("All movies")}</option>${allLists().map(n=>`<option ${n===list?"selected":""}>${esc(n)}</option>`).join("")}</select>
  <button type="button" data-select class="${sel?"on":""}">${t("Select")}</button></div>
- ${list?`<div class="g3"><button data-sharelist>${t("Share list")}</button><button data-renamelist>${t("Rename")}</button><button data-droplist>${t("Delete list")}</button></div>`:""}
+ ${list?`<div class="g3"><button data-sharelist>${t("Share list")}</button><button data-renamelist>${t("Rename")}</button><button data-droplist>${t("Delete list")}</button></div>`:""}`}
  <div id="results"></div><div id="list"></div>`;
  drawList();
- if(addMode&&query.trim())search();
+ if(browse){search();if(!genreNames)loadGenres().then(()=>{const el=$("#tgenre");if(el)el.innerHTML=genreOptions()}).catch(()=>{})}
 }
 function drawList(){
  const el=$("#list");if(!el)return;
  const shown=S.movies.filter(m=>!m.archived&&(!list||m.lists?.includes(list))&&(filter==="all"||(filter==="seen")===!!m.watched)&&(!genre||m.d?.genres.some(g=>g.name===genre))&&(addMode||norm(titleOf(m)+" "+original(m)).includes(norm(query))));
- el.hidden=addMode&&!!query.trim();
+ el.hidden=addMode&&(canSearch()||!!query.trim());
  el.innerHTML=shown.map(itemHtml).join("")||`<p class="g">${t("No movies here.")}</p>`;
  if(sel)el.querySelectorAll(".item").forEach(e=>{const on=sel.has(e.dataset.open);e.classList.toggle("sel",on);e.insertAdjacentHTML("afterbegin",`<span class="tick" role="checkbox" aria-checked="${on}">${on?"✓":""}</span>`)});
  selBar();
 }
-let found=[];
-async function search(){
+/* Searching TMDB: by title, by genre and year, or both */
+let found=[],tGenre="",tYear="",asking="",shownKey="",page=1,pages=1;
+const genreOptions=()=>`<option value="">${t("All genres")}</option>`+Object.entries(genreNames||{}).map(([id,n])=>`<option value="${Number(id)}" ${id===tGenre?"selected":""}>${esc(t(n))}</option>`).join("");
+function yearOptions(){
+ const now=new Date().getFullYear(),option=(v,text)=>`<option value="${v}" ${v===tYear?"selected":""}>${text}</option>`;
+ let decades="",years="";
+ for(let y=Math.floor(now/10)*10;y>=1920;y-=10)decades+=option(y+"s",t("{y}s",{y}));
+ for(let y=now;y>=1920;y--)years+=option(String(y),y);
+ return option("",t("Any year"))+`<optgroup label="${t("Decades")}">${decades}</optgroup><optgroup label="${t("Years")}">${years}</optgroup>`;
+}
+const inYears=r=>!tYear||(tYear.endsWith("s")?(r.release_date||"").slice(0,3)===tYear.slice(0,3):(r.release_date||"").slice(0,4)===tYear);
+async function fetchPage(text,n){
+ let path="/search/movie",q={query:text,page:n};
+ if(text){if(/^\d{4}$/.test(tYear))q.primary_release_year=tYear}
+ else{path="/discover/movie";q={sort_by:"popularity.desc",include_adult:false,page:n};
+  if(tGenre)q.with_genres=tGenre;
+  if(/^\d{4}$/.test(tYear))q.primary_release_year=tYear;
+  else if(tYear){q["primary_release_date.gte"]=tYear.slice(0,4)+"-01-01";q["primary_release_date.lte"]=tYear.slice(0,3)+"9-12-31"}}
+ const [en,he]=await Promise.all([api(path,q),LANG==="he"?api(path,{...q,language:"he-IL"}).catch(()=>null):null]);
+ const results=en.results||[];
+ /* Hebrew where TMDB has it, otherwise keep the English */
+ for(const r of results){const h=he?.results?.find(x=>x.id===r.id);if(h){if(h.title&&h.title!==h.original_title)r.title=h.title;if(h.overview)r.overview=h.overview}}
+ return {results,pages:Math.min(en.total_pages||1,20)};
+}
+const resultHtml=r=>{const have=S.movies.find(m=>m.d?.id===r.id);
+ return `<div class="item" ${have?`role="link" tabindex="0" data-open="${esc(have.uid)}"`:`data-peek="${Number(r.id)}"`}>${poster(r.poster_path,r.title)}<div><b>${esc(r.title)}</b>
+ <p class="gold">${r.vote_count?"★ "+Number(r.vote_average).toFixed(1)+" · ":""}<span class="g">${esc((r.release_date||"").slice(0,4))} · ${esc((r.genre_ids||[]).map(i=>genreNames?.[i]).filter(Boolean).slice(0,2).map(n=>t(n)).join(", "))}</span></p>
+ <p class="clamp" dir="auto">${esc(r.overview)}</p>${have?`<a class="btn" href="#/m/${esc(have.uid)}">${t("In your list · Open")}</a>`:`<button data-add="${Number(r.id)}">${t("Add")}</button>`}</div></div>`};
+/* A title search is filtered here, as TMDB can't filter it by genre or decade */
+const matching=()=>shownKey&&JSON.parse(shownKey)[0]?found.filter(r=>inYears(r)&&(!tGenre||r.genre_ids?.includes(Number(tGenre)))):found;
+function drawResults(){
+ const box=$("#results");if(!box)return;
+ box.innerHTML=(matching().map(resultHtml).join("")||`<p class="g">${t("Nothing found.")}</p>`)+(page<pages?`<button class="wide" data-more>${t("Show more")}</button>`:"");
+}
+async function search(more){
  const box=$("#results");
  if(!canSearch()){box.innerHTML=`<p class="warn">${t("Add your TMDB key in Settings first.")}</p>`;return}
- if(!query.trim())return;
- box.innerHTML=`<p class="g">${t("Searching…")}</p>`;
- try{await loadGenres().catch(()=>{});const asked=query;const q={query:query.trim()};
-  const [en,he]=await Promise.all([api("/search/movie",q),LANG==="he"?api("/search/movie",{...q,language:"he-IL"}).catch(()=>null):null]);
-  found=(en.results||[]).slice(0,8);
-  /* Hebrew where TMDB has it, otherwise keep the English */
-  for(const r of found){const h=he?.results?.find(x=>x.id===r.id);if(h){if(h.title&&h.title!==h.original_title)r.title=h.title;if(h.overview)r.overview=h.overview}}
-  if(asked!==query||!addMode)return;
-  box.innerHTML=found.map(r=>{const have=S.movies.find(m=>m.d?.id===r.id);
-   return `<div class="item" ${have?`role="link" tabindex="0" data-open="${esc(have.uid)}"`:`data-peek="${Number(r.id)}"`}>${poster(r.poster_path,r.title)}<div><b>${esc(r.title)}</b>
-   <p class="gold">${r.vote_count?"★ "+Number(r.vote_average).toFixed(1)+" · ":""}<span class="g">${esc((r.release_date||"").slice(0,4))} · ${esc((r.genre_ids||[]).map(i=>genreNames?.[i]).filter(Boolean).slice(0,2).map(n=>t(n)).join(", "))}</span></p>
-   <p class="clamp" dir="auto">${esc(r.overview)}</p>${have?`<a class="btn" href="#/m/${esc(have.uid)}">${t("In your list · Open")}</a>`:`<button data-add="${Number(r.id)}">${t("Add")}</button>`}</div></div>`}).join("")||`<p class="g">${t("Nothing found.")}</p>`;
- }catch(e){box.innerHTML=`<p class="warn">${esc(t(e.message))}</p>`}
+ const text=query.trim(),key=JSON.stringify([text,tGenre,tYear,LANG]);
+ if(!text&&!tGenre&&!tYear){box.innerHTML=`<p class="g">${t("Type a title, or pick a genre or year.")}</p>`;return}
+ if(key===shownKey&&!more){drawResults();return}
+ if(more!==true)box.innerHTML=`<p class="g">${t("Searching…")}</p>`;
+ asking=key;
+ try{await loadGenres().catch(()=>{});
+  const next=more===true&&key===shownKey?page+1:1,got=await fetchPage(text,next);
+  if(asking!==key||!addMode||!$("#results"))return;
+  found=next===1?got.results:[...found,...got.results.filter(r=>!found.some(f=>f.id===r.id))];
+  page=next;pages=got.pages;shownKey=key;drawResults();
+ }catch(e){if($("#results"))$("#results").innerHTML=`<p class="warn">${esc(t(e.message))}</p>`}
 }
 async function addById(id){
  if(S.movies.some(m=>m.d?.id===id))return;
@@ -823,7 +856,7 @@ function viewAbout(){
 const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies",lists:"Lists",share:"Sharing",backup:"Backup",problems:"Problems"},s:[
 ["start","Getting started",["No account or key is needed.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
 ["start","Put it on your home screen",["In Chrome: menu ⋮ → <b>Add to home screen</b> → Install.","The installed app may start empty. Export a backup first, then import it there."]],
-["movies","Finding movies",["The search box filters your own list. With <b>+ TMDB</b> on, it searches all movies.","Filter by All, To watch, Watched, or by genre.","Tap a search result to preview it before adding."]],
+["movies","Finding movies",["The search box filters your own list. With <b>+ TMDB</b> on, it searches all movies.","Filter by All, To watch, Watched, or by genre.","With <b>+ TMDB</b> on, pick a genre, a year or a decade to browse popular movies, with or without a title.","Tap a search result to preview it before adding."]],
 ["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar.","<b>For you</b> suggests movies from what you watched and rated."]],
 ["movies","Archive and delete",["<b>Archive</b> hides a movie and keeps it. <b>Delete</b> removes it with its rating and notes."]],
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
@@ -834,7 +867,7 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
 ["start","איך מתחילים",["לא צריך חשבון או מפתח.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
 ["start","הוספה למסך הבית",["ב-Chrome: תפריט ⋮ ← <b>הוספה למסך הבית</b> ← התקנה.","האפליקציה המותקנת עשויה להתחיל ריקה. ייצאו קודם גיבוי וייבאו אותו שם."]],
-["movies","חיפוש סרטים",["תיבת החיפוש מסננת את הרשימה שלכם. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים.","אפשר לסנן לפי הכול, לצפייה, נצפו או ז'אנר.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
+["movies","חיפוש סרטים",["תיבת החיפוש מסננת את הרשימה שלכם. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים.","אפשר לסנן לפי הכול, לצפייה, נצפו או ז'אנר.","כש-<b>+ TMDB</b> דולק, בחרו ז'אנר, שנה או עשור כדי לדפדף בסרטים פופולריים, עם או בלי שם.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
 ["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google.","<b>בשבילך</b> ממליץ על סרטים לפי מה שצפיתם ודירגתם."]],
 ["movies","ארכיון ומחיקה",["<b>ארכיון</b> מסתיר סרט ושומר אותו. <b>מחיקה</b> מסירה אותו עם הדירוג וההערות."]],
 ["lists","רשימות",["לחצו לחיצה ארוכה על סרט, או על <b>בחירה</b>, ואז <b>הוספה לרשימה</b>.","סרט יכול להיות בכמה רשימות.","בחרו רשימה כדי לשתף, לשנות שם או למחוק. מחיקת רשימה לא מוחקת את הסרטים."]],
@@ -980,6 +1013,7 @@ document.addEventListener("click",async e=>{
  else if("share" in x){await share(m)}
  else if("addshared" in x){b.disabled=true;await addShared()}
  else if("back" in x){history.length>1?history.back():location.hash="#/list"}
+ else if("more" in x){b.disabled=true;b.textContent=t("Searching…");await search(true)}
  else if("add" in x){b.disabled=true;b.textContent=t("Adding…");try{await addById(Number(x.add));const added=S.movies.find(z=>z.d?.id===Number(x.add));if(added&&b.isConnected)b.outerHTML=`<a class="btn" href="#/m/${esc(added.uid)}">${t("Added · Open")}</a>`;if(route()[0]==="list"){drawList();if(addMode)search()}drawSuggestions()}catch(err){status(err.message);b.disabled=false;b.textContent=t("Add")}}
  else if("dismiss" in x){const d=S.cand[x.dismiss];S.dismissed[x.dismiss]=d?features(d).map(f=>f.join(":")):[];save();drawSuggestions()}
  else if("rate" in x){m.rating=m.rating===x.rate?"":x.rate;if(m.rating)markWatched(m);save();redraw()}
@@ -1043,13 +1077,15 @@ async function refreshAll(){
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target.dataset.nform;if(f)nightAct(f);else search()});
 document.addEventListener("input",e=>{
  if(e.target.id==="cq")searchChoices(e.target.value);
- if(e.target.id==="q"){query=e.target.value;$("#results").innerHTML="";drawList();clearTimeout(timer);if(addMode&&query.trim().length>1)timer=setTimeout(search,500)}
+ if(e.target.id==="q"){query=e.target.value;$("#results").innerHTML="";drawList();clearTimeout(timer);if(addMode&&(query.trim().length>1||!query.trim()))timer=setTimeout(search,500)}
  if(e.target.id==="note"){current().note=e.target.value;save()}
 });
 document.addEventListener("change",async e=>{
  if(e.target.id==="listsel"){list=e.target.value;sel=null;redraw();return}
  const t=e.target;
  if(t.id==="genre"){genre=t.value;drawList()}
+ if(t.id==="tgenre"){tGenre=t.value;search()}
+ if(t.id==="tyear"){tYear=t.value;search()}
  if(t.id==="country"){S.regionSet=!!t.value;save();if(t.value)await setRegion(t.value);else{redraw();await detectCountry()}}
  if(t.id==="date"){setDate(t.value)}
  if(t.id==="imp"&&t.files[0]){

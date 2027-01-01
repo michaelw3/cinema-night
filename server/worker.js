@@ -80,11 +80,24 @@ function route(url) {
     ? { page: true, path: "/movie/" + movie[2], params: {} }
     : { path: "/movie/" + movie[2], params: { append_to_response: APPEND, include_video_language: "en,null" } };
   if (url.pathname === "/api/genre/movie/list") return { path: "/genre/movie/list", params: {} };
+  if (url.pathname === "/api/discover/movie") {
+    const params = { sort_by: "popularity.desc", include_adult: "false" };
+    const take = (name, ok) => { const v = url.searchParams.get(name) || ""; if (ok.test(v)) params[name] = v; };
+    take("with_genres", /^\d{1,6}$/);
+    take("primary_release_year", /^\d{4}$/);
+    take("primary_release_date.gte", /^\d{4}-\d\d-\d\d$/);
+    take("primary_release_date.lte", /^\d{4}-\d\d-\d\d$/);
+    take("page", /^([1-9]|1\d|20)$/);
+    take("language", /^he-IL$/);
+    return { path: "/discover/movie", params };
+  }
   if (url.pathname === "/api/search/movie") {
     const query = (url.searchParams.get("query") || "").trim().slice(0, 100), year = url.searchParams.get("primary_release_year");
     if (!query) return null;
     const params = /^\d{4}$/.test(year) ? { query, primary_release_year: year } : { query };
     if (url.searchParams.get("language") === "he-IL") params.language = "he-IL";
+    const page = url.searchParams.get("page");
+    if (/^([1-9]|1\d|20)$/.test(page)) params.page = page;
     return { path: "/search/movie", params };
   }
   return null;
@@ -305,7 +318,7 @@ export default {
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
       /* Search without an own key stays off until the variable OPEN is set to yes. */
-      if (env.OPEN !== "yes" && /^\/api\/(search|genre)/.test(url.pathname)) return text("Search without a key is off", 404);
+      if (env.OPEN !== "yes" && /^\/api\/(search|discover|genre)/.test(url.pathname)) return text("Search without a key is off", 404);
       /* Only the app may call /api. This stops other websites, not a determined script. */
       if (!r.page && req.headers.get("Origin") !== origin) return text("Not allowed", 403);
       const no = await count(req, url, env);

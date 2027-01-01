@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
 - 0.16.0 (minor): movie nights with invite link, suggestions, votes, bring list and chat.
 - 0.15.0 (minor): hidden admin button (tap the version 7 times).
