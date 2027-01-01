@@ -149,7 +149,7 @@ const HE={
 "Mark a few movies as watched and rate them. Your picks will appear here.":"סמנו כמה סרטים כנצפו ודרגו אותם. ההמלצות יופיעו כאן.",
 "Strong match":"התאמה גבוהה","Good match":"התאמה טובה","Possible match":"התאמה אפשרית","Not for me":"לא בשבילי","No picks for this filter yet.":"אין עדיין המלצות בסינון הזה.","Nothing archived.":"הארכיון ריק.",
 " (optional)":" (לא חובה)","The app works without one. With your own key there is no daily limit. It stays on this device.":"האפליקציה עובדת גם בלי. עם מפתח משלך אין מגבלה יומית. הוא נשמר במכשיר הזה.","Stays on this device.":"נשמר במכשיר הזה.",
-"Country for streaming":"מדינה לסטרימינג","Automatic":"אוטומטי","Usage and admin":"שימוש וניהול","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
+"Country for streaming":"מדינה לסטרימינג","Automatic":"אוטומטי","Usage and admin":"שימוש וניהול","Your server use today":"השימוש שלך בשרת היום","{u} of {l} requests. Resets at midnight UTC.":"{u} מתוך {l} בקשות. מתאפס בחצות UTC.","Counts movie nights, server backup and movie details loaded without your own key. Lookups with your own key go straight to TMDB.":"נספרים מפגשי סרט, גיבוי בשרת ופרטי סרטים שנטענו בלי מפתח אישי. בקשות עם מפתח משלך נשלחות ישירות ל-TMDB.","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
 "Backup file":"קובץ גיבוי","Your ratings and notes live only in this browser. Export now and then.":"הדירוגים וההערות נשמרים רק בדפדפן הזה. כדאי לייצא מדי פעם.","Export backup":"ייצוא גיבוי","Import backup":"ייבוא גיבוי","About, terms and privacy":"אודות, תנאים ופרטיות",
 "The browser will not clear this data automatically.":"הדפדפן לא ימחק את הנתונים אוטומטית.","The browser may clear this data if the phone runs low on space.":"הדפדפן עלול למחוק את הנתונים אם האחסון בטלפון מתמלא.",
 "Server backup":"גיבוי בשרת","Encrypted on this device, so the server can't read it. No warranty: keep your own export too. If you lose the code, the backup can't be opened.":"מוצפן במכשיר, כך שהשרת לא יכול לקרוא אותו. ללא אחריות: שמרו גם קובץ ייצוא. אם תאבדו את הקוד, לא ניתן לפתוח את הגיבוי.",
@@ -905,6 +905,10 @@ let taps=0,tapTimer;
 function tapVersion(){clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1500);if(++taps<7)return;taps=0;
  try{adminOn()?localStorage.removeItem(ADMIN):localStorage.setItem(ADMIN,"1")}catch(e){}
  redraw()}
+async function showUsage(){
+ try{const r=await fetch(SERVER+"/api/usage?c="+deviceId());if(!r.ok)return;const u=await r.json(),el=$("#usage");
+  if(el)el.innerHTML=`<h2>${t("Your server use today")}</h2><progress max="${Number(u.limit)}" value="${Number(u.used)}" style="width:100%"></progress><p class="g">${t("{u} of {l} requests. Resets at midnight UTC.",{u:Number(u.used),l:Number(u.limit)})}</p><p class="g">${t("Counts movie nights, server backup and movie details loaded without your own key. Lookups with your own key go straight to TMDB.")}</p>`}catch(e){}
+}
 function viewSettings(){
  $("#app").innerHTML=`<h1>${t("Settings")}</h1>
  <h2>Language · שפה</h2><div class="g2">${[["en","English"],["he","עברית"]].map(x=>`<button data-lang="${x[0]}" class="${LANG===x[0]?"on":""}" aria-pressed="${LANG===x[0]}">${x[1]}</button>`).join("")}</div>
@@ -915,11 +919,13 @@ function viewSettings(){
  <h2>${t("Share this app")}</h2>
  <div class="g2"><button data-shareapp style="grid-column:1/-1">${t("Send Cinema Night to a friend")}</button></div>
  ${backupBox()}
+ <div id="usage"></div>
  <h2>${t("Backup file")}</h2><p class="g">${t("Your ratings and notes live only in this browser. Export now and then.")}</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>${t("Export backup")}</button><label class="btn">${t("Import backup")}<input type="file" id="imp" accept=".json" hidden></label></div>
  ${SERVER&&adminOn()?`<div class="g2"><a class="btn" style="grid-column:1/-1" target="_blank" rel="noopener" href="${SERVER}/admin">${t("Usage and admin")}</a></div>`:""}
  <p><a href="#/about">${t("About, terms and privacy")}</a></p>
  <footer><img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg"><span data-version>Cinema Night ${VERSION}.</span> Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
+ if(SERVER)showUsage();
  navigator.storage?.persisted?.().then(p=>{const el=$("#persist");if(el)el.textContent=t(p?"The browser will not clear this data automatically.":"The browser may clear this data if the phone runs low on space.")});
 }
 let armed=null;

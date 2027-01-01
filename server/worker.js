@@ -290,6 +290,16 @@ export default {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
         return await night(req, url, n[1], env, text);
       }
+      /* What this person used today. Reading it costs nothing from the limit. */
+      if (req.method === "GET" && url.pathname === "/api/usage") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        const ip = req.headers.get("CF-Connecting-IP") || "?";
+        if (busy(ip)) return text("Too many requests", 429);
+        await setup(env);
+        const c = url.searchParams.get("c") || "", dev = /^[a-z0-9]{8,20}$/.test(c) ? c : "-";
+        const row = await env.DB.prepare("SELECT n FROM usage WHERE day = ? AND net = ? AND dev = ?").bind(today(), await scramble(ip, env), dev).first();
+        return text(JSON.stringify({ used: row?.n || 0, limit: PER_DAY }), 200);
+      }
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
       /* Search without an own key stays off until the variable OPEN is set to yes. */
