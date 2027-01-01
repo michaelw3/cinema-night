@@ -96,7 +96,7 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.13.3",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.14.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -147,7 +147,7 @@ const HE={
 "Mark a few movies as watched and rate them. Your picks will appear here.":"סמנו כמה סרטים כנצפו ודרגו אותם. ההמלצות יופיעו כאן.",
 "Strong match":"התאמה גבוהה","Good match":"התאמה טובה","Possible match":"התאמה אפשרית","Not for me":"לא בשבילי","No picks for this filter yet.":"אין עדיין המלצות בסינון הזה.","Nothing archived.":"הארכיון ריק.",
 " (optional)":" (לא חובה)","The app works without one. With your own key there is no daily limit. It stays on this device.":"האפליקציה עובדת גם בלי. עם מפתח משלך אין מגבלה יומית. הוא נשמר במכשיר הזה.","Stays on this device.":"נשמר במכשיר הזה.",
-"Country for streaming":"מדינה לסטרימינג","Two letter country code":"קוד מדינה בן שתי אותיות","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
+"Country for streaming":"מדינה לסטרימינג","Automatic":"אוטומטי","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
 "Backup file":"קובץ גיבוי","Your ratings and notes live only in this browser. Export now and then.":"הדירוגים וההערות נשמרים רק בדפדפן הזה. כדאי לייצא מדי פעם.","Export backup":"ייצוא גיבוי","Import backup":"ייבוא גיבוי","About, terms and privacy":"אודות, תנאים ופרטיות",
 "The browser will not clear this data automatically.":"הדפדפן לא ימחק את הנתונים אוטומטית.","The browser may clear this data if the phone runs low on space.":"הדפדפן עלול למחוק את הנתונים אם האחסון בטלפון מתמלא.",
 "Server backup":"גיבוי בשרת","Encrypted on this device, so the server can't read it. No warranty: keep your own export too. If you lose the code, the backup can't be opened.":"מוצפן במכשיר, כך שהשרת לא יכול לקרוא אותו. ללא אחריות: שמרו גם קובץ ייצוא. אם תאבדו את הקוד, לא ניתן לפתוח את הגיבוי.",
@@ -253,6 +253,20 @@ async function sync(){
  syncing=false;
 }
 
+/* Country for streaming services. Automatic unless the user picks one */
+const COUNTRIES="AD AE AG AL AO AR AT AU AZ BA BB BE BF BG BH BM BO BR BS BY BZ CA CD CH CI CL CM CO CR CU CV CY CZ DE DK DO DZ EC EE EG ES FI FJ FR GB GF GH GI GP GQ GR GT GY HK HN HR HU ID IE IL IN IQ IS IT JM JO JP KE KR KW LB LC LI LT LU LV LY MA MC MD ME MG MK ML MT MU MW MX MY MZ NE NG NI NL NO NZ OM PA PE PF PG PH PK PL PS PT PY QA RO RS RU SA SC SE SG SI SK SM SN SV TC TD TH TN TR TT TW TZ UA UG US UY VA VE XK YE ZA ZM ZW".split(" ");
+const countryName=c=>{try{return new Intl.DisplayNames([LANG],{type:"region"}).of(c)}catch(e){return c}};
+/* Choices made before the picker existed count as picked */
+const picked=()=>S.regionSet??S.region!=="IL";
+function countryPicker(){const all=COUNTRIES.map(c=>[c,countryName(c)]).sort((a,b)=>a[1].localeCompare(b[1],LANG));
+ if(!COUNTRIES.includes(S.region))all.unshift([S.region,S.region]);
+ return `<select id="country" aria-label="${t("Country for streaming")}" style="width:100%"><option value="">${t("Automatic")}${picked()?"":" ("+esc(countryName(S.region))+")"}</option>${all.map(([c,n])=>`<option value="${esc(c)}" ${picked()&&c===S.region?"selected":""}>${esc(n)}</option>`).join("")}</select>`}
+async function setRegion(c){if(c===S.region)return;S.region=c;S.cand={};save();if(route()[0]==="settings")redraw();if(S.movies.some(m=>m.d))await refreshAll()}
+/* The server reads the country from the connection; nothing is stored */
+async function detectCountry(){
+ if(!SERVER||picked())return;
+ try{const r=await fetch(SERVER+"/api/country"),c=r.ok?(await r.text()).trim():"";if(COUNTRIES.includes(c)&&!picked()){await setRegion(c);if(route()[0]==="settings")redraw()}}catch(e){}
+}
 function keyForm(){return `<ol class="g" style="padding-inline-start:18px">
  <li><a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">${t("Create a free TMDB account")}</a>${t(" and confirm your email.")}</li>
  <li><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">${t("Open the API page")}</a>${t(", request a key, then copy the API key.")}</li>
@@ -613,7 +627,7 @@ const ABOUT_HE=()=>`<h1>אודות</h1>
  <p class="g">נתוני הסרטים, התמונות ומידע הסטרימינג שייכים לבעליהם, ועלולים להיות שגויים או לא מעודכנים. מפתח TMDB שלך כפוף לתנאי TMDB.</p>
  <h2>פרטיות</h2>
  <p class="g"><b>במכשיר שלך:</b> הרשימה, הדירוגים, ההערות, ההגדרות, מפתח ה-TMDB וקוד מכשיר אקראי. אין חשבון, ואין באפליקציה פרסומות או ניתוח שימוש.</p>
- <p class="g"><b>שרת השיתוף</b> (Cloudflare) משמש לקישורים קצרים ולפרטי סרטים ללא מפתח. כדי למנוע ניצול לרעה הוא עשוי לספור בקשות יומיות לפי קוד המכשיר וצורה מעורבלת של כתובת הרשת, ולשמור 30 יום. קישורים קצרים כוללים את הסרט, ואת הדירוג וההודעה אם הוספתם, ולכן השרת וכל מי שמחזיק בקישור יכולים לראות אותם.</p>
+ <p class="g"><b>שרת השיתוף</b> (Cloudflare) משמש לקישורים קצרים ולפרטי סרטים ללא מפתח. כדי למנוע ניצול לרעה הוא עשוי לספור בקשות יומיות לפי קוד המכשיר וצורה מעורבלת של כתובת הרשת, ולשמור 30 יום. הוא גם מחזיר לאפליקציה את המדינה שלך לפי כתובת הרשת, בלי לשמור אותה. קישורים קצרים כוללים את הסרט, ואת הדירוג וההודעה אם הוספתם, ולכן השרת וכל מי שמחזיק בקישור יכולים לראות אותם.</p>
  <p class="g"><b>גורמים נוספים שמקבלים בקשות מהדפדפן,</b> כולל כתובת הרשת: GitHub (אירוח האפליקציה), TMDB (נתונים ותמונות), YouTube (טריילרים), ואם משתמשים בתזכורות, Google Calendar.</p>
  <p class="g"><b>גיבוי בשרת</b> (רק אם משתמשים בו): הרשימה, הדירוגים, ההערות והתזכורות, מוצפנים במכשיר עם קוד השחזור. אין לנו יכולת לקרוא אותם או לשחזר קוד שאבד. הגיבוי נמחק אם לא נשמר מחדש במשך שנה, ואפשר למחוק אותו בהגדרות.</p>
  <p class="g">למחיקת המידע, מחקו את נתוני האתר בדפדפן.</p>
@@ -632,7 +646,7 @@ function viewAbout(){
  <p class="g">Movie data, images and streaming information belong to their owners and may be wrong or out of date. Your own TMDB key is subject to TMDB's terms.</p>
  <h2>Privacy</h2>
  <p class="g"><b>On your device:</b> your list, ratings, notes, settings, TMDB key and a random device code. There is no account, and the app has no ads or analytics.</p>
- <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and for movie details without a key. To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
+ <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and for movie details without a key. To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. It also tells the app your country, read from your network address, without storing it. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
  <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
  <p class="g"><b>Server backup</b> (only if you use it): your list, ratings, notes and reminders, encrypted on your device with your recovery code. We can't read it or recover a lost code. It is removed if not saved again for a year, and you can delete it in Settings.</p>
  <p class="g">To delete your data, clear this site's data in your browser.</p>
@@ -687,7 +701,7 @@ async function backUp(){
  if(!S.movies.length)throw new Error("There are no movies to back up.");
  let code=myCode();if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>ABC[b%32]).join("")}
  const v=await vault(code),iv=crypto.getRandomValues(new Uint8Array(12));
- let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed}));
+ let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,regionSet:picked(),movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed}));
  data=await pipe(data,new CompressionStream("deflate-raw"));
  const sealed=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},v.key,data));
  await server(v.id,b64(iv)+"."+b64(sealed));
@@ -708,7 +722,7 @@ async function restore(code){
  const names=v=>Array.isArray(v)?v.map(listName).filter(Boolean):[];
  names(data.lists).forEach(n=>{if(!allLists().includes(n))allLists().push(n)});
  for(const x of data.movies){const m=S.movies.find(m=>x.id&&m.d?.id===x.id)||S.movies.find(m=>norm(original(m))===norm(x.title)&&String(m.year)===String(x.year));if(m)names(x.lists).forEach(n=>putIn(m,n))}
- Object.assign(S.dismissed,data.dismissed);if(/^[A-Z]{2}$/.test(data.region))S.region=data.region;
+ Object.assign(S.dismissed,data.dismissed);if(/^[A-Z]{2}$/.test(data.region)&&(data.regionSet??data.region!=="IL")){S.region=data.region;S.regionSet=true}
  localStorage.setItem(CODE,code);save();return added;
 }
 function backupBox(){const c=myCode();return !SERVER?"":`<h2>${t("Server backup")}</h2>
@@ -722,7 +736,7 @@ function viewSettings(){
  <h2>Language · שפה</h2><div class="g2">${[["en","English"],["he","עברית"]].map(x=>`<button data-lang="${x[0]}" class="${LANG===x[0]?"on":""}" aria-pressed="${LANG===x[0]}">${x[1]}</button>`).join("")}</div>
  <div class="g2"><a class="btn" href="#/help" style="grid-column:1/-1">${t("Help")}</a></div>
  <h2>${t("TMDB key")}${OPEN?t(" (optional)"):""}</h2><p class="g">${t(OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device.")}</p>${keyForm()}
- <h2>${t("Country for streaming")}</h2><input id="region" dir="ltr" maxlength="2" value="${esc(S.region)}" aria-label="${t("Two letter country code")}">
+ <h2>${t("Country for streaming")}</h2>${countryPicker()}
  <div class="g2"><button data-refresh style="grid-column:1/-1">${t("Refresh all movie data")}</button></div>
  <h2>${t("Share this app")}</h2>
  <div class="g2"><button data-shareapp style="grid-column:1/-1">${t("Send Cinema Night to a friend")}</button></div>
@@ -791,14 +805,14 @@ document.addEventListener("click",async e=>{
  else if("archive" in x){m.archived=!m.archived;save();redraw()}
  else if("delete" in x){$("#confirm").showModal()}
  else if("paste" in x){try{$("#key").value=(await navigator.clipboard.readText()).trim()}catch(err){status("Could not paste. Press and hold in the box, then choose Paste.")}}
- else if("savekey" in x){const key=$("#key").value.trim(),region=$("#region")?.value.trim().toUpperCase()||S.region,changed=region!==S.region,old=S.key;
+ else if("savekey" in x){const key=$("#key").value.trim(),old=S.key;
   if(!key&&!OPEN){status("Paste your key first.");return}
   S.key=key;status("Checking the key…");
   try{if(key)await api("/configuration")}catch(err){S.key=old;status(err.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":err.message);return}
-  S.region=region;S.movies.forEach(z=>{z.missing=false});if(changed)S.cand={};save();status(key?"Key saved.":"Saved.");
+  S.movies.forEach(z=>{z.missing=false});save();status(key?"Key saved.":"Saved.");
   navigator.storage?.persist?.().catch(()=>{});
   if(route()[0]==="list")redraw();else location.hash="#/list";
-  await sync();if(changed)await refreshAll()}
+  await sync()}
  else if("refresh" in x){await refreshAll()}
  else if("lang" in x){S.lang=x.lang;save();setLang();status("");redraw();await fillHebrew()}
  else if("htab" in x){helpTab=x.htab;redraw()}
@@ -851,11 +865,12 @@ document.addEventListener("change",async e=>{
  if(e.target.id==="listsel"){list=e.target.value;sel=null;redraw();return}
  const t=e.target;
  if(t.id==="genre"){genre=t.value;drawList()}
+ if(t.id==="country"){S.regionSet=!!t.value;save();if(t.value)await setRegion(t.value);else{redraw();await detectCountry()}}
  if(t.id==="date"){setDate(t.value)}
  if(t.id==="imp"&&t.files[0]){
   try{const data=JSON.parse(await t.files[0].text());
    if(!Array.isArray(data.movies)||!data.movies.every(m=>m&&typeof m.uid==="string"&&typeof m.title==="string"))throw 0;
-   S={key:S.key,lang:S.lang,region:/^[A-Z]{2}$/.test(data.region)?data.region:"IL",movies:data.movies,lists:Array.isArray(data.lists)?data.lists.map(listName).filter(Boolean):[],dismissed:data.dismissed||{},cand:{}};save();location.hash="#/list";render();status("Backup restored.")}
+   S={key:S.key,lang:S.lang,regionSet:data.regionSet,region:/^[A-Z]{2}$/.test(data.region)?data.region:"IL",movies:data.movies,lists:Array.isArray(data.lists)?data.lists.map(listName).filter(Boolean):[],dismissed:data.dismissed||{},cand:{}};save();location.hash="#/list";render();status("Backup restored.")}
   catch(err){status("That file is not a Cinema Night backup.")}
  }
 });
@@ -864,7 +879,7 @@ addEventListener("hashchange",()=>{$("#peek").close();$("#lists").close();panel=
 
 load();setLang();render();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");
-refreshOld().then(sync).then(fillHebrew);
+refreshOld().then(sync).then(fillHebrew).then(detectCountry);
 </script>
 </body>
 </html>

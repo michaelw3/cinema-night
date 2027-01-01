@@ -145,6 +145,12 @@ export default {
         const no = await count(req, url, env);
         return no ? text(no[1], no[0]) : await backup(req, b[1], env, text);
       }
+      /* Country of the connection, for the app's streaming setting. Nothing is stored. */
+      if (req.method === "GET" && url.pathname === "/api/country") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
+        return text(req.cf?.country || "", 200);
+      }
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
       /* Search without an own key stays off until the variable OPEN is set to yes. */
