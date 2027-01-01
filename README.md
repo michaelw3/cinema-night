@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.15.0 (minor): hidden admin button (tap the version 7 times).
 - 0.14.0 (minor): country picker, set automatically from the connection.
 - 0.13.3 (patch): the shared app link is the plain address; new visitors start with an empty list.
 - 0.13.2 (patch): shared app links show the Cinema Night name and icon in chats.
