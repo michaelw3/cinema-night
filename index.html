@@ -69,11 +69,17 @@ dialog{max-height:85vh;overflow:auto}
 html:has(dialog[open]){overflow:hidden}
 dialog{overscroll-behavior:contain}
 .tmdb{display:block;width:56px;height:auto;margin:0 0 8px}
+#list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.item.sel{background:#0c447c55}.tick{flex:0 0 22px;align-self:center;width:22px;height:22px;border:2px solid #888;border-radius:6px;text-align:center;line-height:20px}.item.sel .tick{background:#85b7eb;border-color:#85b7eb;color:#111}
+.bar select#listsel{flex:1;width:auto;min-width:0}
+#selbar{position:fixed;left:0;right:0;bottom:52px;z-index:4;background:#1e1e24;border-top:1px solid #444;padding:8px 12px}#selbar[hidden]{display:none}
+#selbar div{display:flex;gap:8px}#selbar button{flex:1;margin:0}
+.pick{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #2c2c33}.pick input{width:22px;height:22px;flex:0 0 auto}.pick .poster{width:44px;height:66px}
 </style>
 </head>
 <body>
 <main><div id="status" aria-live="polite"></div><div id="app"></div></main>
-<dialog id="peek"></dialog>
+<dialog id="peek"></dialog><dialog id="lists"></dialog><div id="selbar" hidden></div>
 <nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
 <script>
 "use strict";
@@ -81,7 +87,7 @@ dialog{overscroll-behavior:contain}
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.11.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.12.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -89,7 +95,7 @@ const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
  if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
-  if(/^#\/([st]\/|hello)/.test(location.hash)){S.movies=[];save()}}
+  if(/^#\/([stl]\/|hello)/.test(location.hash)){S.movies=[];save()}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,6 +177,49 @@ function keyForm(){return `<ol class="g" style="padding-left:18px">
 const route=()=>(location.hash.slice(2)||"list").split("/");
 const find=uid=>S.movies.find(m=>m.uid===uid);
 const titleOf=m=>m.d?.title||m.title;
+function selBar(){
+ const el=$("#selbar"),on=!!sel&&route()[0]==="list";el.hidden=!on;$("#app").style.paddingBottom=on?"80px":"";
+ if(on)el.innerHTML=`<p class="g" style="margin:0 0 6px">${sel.size} selected</p><div><button data-tolist ${sel.size?"":"disabled"}>Add to list</button><button data-sharesel ${sel.size?"":"disabled"}>Share</button>${list?`<button data-unlist ${sel.size?"":"disabled"}>Remove</button>`:""}<button data-endselect>Cancel</button></div>`;
+}
+function listDialog(uids){
+ picking=uids;const box=$("#lists"),one=uids.length===1?find(uids[0]):null;
+ box.innerHTML=`<b>${one?esc(titleOf(one)):uids.length+" movies"}: add to list</b>
+ <div style="margin:10px 0">${allLists().map(n=>`<button data-pick="${esc(n)}" class="${one?.lists?.includes(n)?"on":""}" style="width:100%;margin:0 0 8px">${one?.lists?.includes(n)?"✓ ":""}${esc(n)}</button>`).join("")}</div>
+ <input id="newlist" maxlength="40" placeholder="New list name" aria-label="New list name" style="width:100%;box-sizing:border-box">
+ <div class="g2" style="margin-top:8px"><button data-newlist>Create</button><button data-closelists>Done</button></div>`;
+ if(!box.open)box.showModal();
+}
+async function shareMovies(uids,name){
+ const movies=uids.map(find).filter(m=>m?.d?.id);
+ if(!movies.length){status("No loaded movies to share.");return}
+ if(movies.length>50){status("You can share up to 50 movies at once.");return}
+ const url=location.href.split("#")[0]+"#/l/"+await encodeShare({n:name,m:movies.map(m=>[m.d.id,titleOf(m),m.d.year,m.d.poster])}),text=`${name||"Movies"} (${movies.length} movie${movies.length>1?"s":""})`;
+ try{if(navigator.share)await navigator.share({title:text,text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
+ catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e){status("Could not share from this browser.")}}
+}
+let incoming=null;
+async function viewSharedList(code){
+ $("#app").innerHTML='<p class="g">Opening…</p>';incoming=null;const at=location.hash;
+ try{if(!code||code.length>8000)throw 0;let u=unb64(code.slice(1));if(code[0]==="z")u=await pipe(u,new DecompressionStream("deflate-raw"));if(u.length>30000)throw 0;
+  const o=JSON.parse(new TextDecoder().decode(u));
+  const movies=o.m.slice(0,50).filter(x=>Number.isInteger(x[0])&&x[0]>0&&typeof x[1]==="string").map(x=>({id:x[0],title:x[1].slice(0,200),year:String(x[2]||"").slice(0,4),poster:safePath(x[3])}));
+  if(!movies.length)throw 0;incoming={name:listName(o.n),movies}}
+ catch(e){$("#app").innerHTML='<h1>That link is broken</h1><p class="g">Ask your friend to send it again.</p>';return}
+ if(location.hash!==at)return;
+ $("#app").innerHTML=`<h1>${esc(incoming.name||"Movies from a friend")}</h1><p class="g">A friend shared ${incoming.movies.length} movie${incoming.movies.length>1?"s":""} with you.</p>
+ <div class="g2"><button data-addall>Add all</button><button data-addpicked>Add selected</button></div>
+ ${incoming.movies.map((x,i)=>`<label class="pick"><input type="checkbox" data-i="${i}" checked>${poster(x.poster,x.title)}<span><b>${esc(x.title)}</b><br><span class="g">${esc(x.year)}${S.movies.some(m=>m.d?.id===x.id)?" · in your list":""}</span></span></label>`).join("")}`;
+}
+function addIncoming(movies){
+ const name=incoming.name;
+ for(const x of movies.slice().reverse()){
+  let m=S.movies.find(z=>z.d?.id===x.id)||S.movies.find(z=>!z.d&&norm(z.title)===norm(x.title)&&String(z.year)===x.year);
+  if(!m){m={uid:"l"+x.id+"-"+Date.now(),title:x.title,year:Number(x.year)||""};S.movies.unshift(m)}
+  if(!m.d){m.d=stub(x);m.limited=true}
+  if(name)putIn(m,name)
+ }
+ save();list=name;filter="all";genre="";query="";addMode=false;location.hash="#/list";sync();
+}
 function itemHtml(m){
  const d=m.d;
  return `<div class="item" role="link" tabindex="0" data-open="${esc(m.uid)}">${poster(d?.poster,titleOf(m))}<div>
@@ -179,7 +228,7 @@ function itemHtml(m){
  ${d?`<p class="g">${esc(d.cast.slice(0,3).map(c=>c.name).join(", "))}</p><p class="clamp">${esc(d.plot)}</p>`:""}
  ${m.rating?`<p class="g">You: ${RATINGS[m.rating]}</p>`:""}
  ${m.remind&&!m.watched&&new Date(m.remind)>new Date()?`<p class="gold">⏰ ${when(m.remind)}</p>`:""}
- ${m.limited?'<p class="warn">Limited info: add a key for full details</p>':""}
+ ${m.limited?'<p class="warn">Limited info: details load when online</p>':""}
  ${m.missing?'<p class="warn">Not found on TMDB</p>':m.check?'<p class="warn">Please check this is the right movie</p>':""}
  </div></div>`;
 }
@@ -206,6 +255,12 @@ async function peek(id){
    <div class="g2"><button data-close>Close</button>${have?`<a class="btn" href="#/m/${esc(have.uid)}">Open in your list</a>`:`<button data-add="${Number(d.id)}">Add to list</button>`}</div>`;
  }catch(e){box.innerHTML=`<p class="warn">${esc(e.message)}</p><div class="g2"><button data-close>Close</button></div>`}
 }
+/* Lists work like tags: S.lists holds the names, m.lists the ones a movie is in */
+let list="",sel=null,picking=[],held=false,holdTimer;
+const allLists=()=>S.lists||(S.lists=[]);
+const listName=v=>String(v||"").trim().replace(/\s+/g," ").slice(0,40);
+function putIn(m,name){m.lists=m.lists||[];if(!m.lists.includes(name))m.lists.push(name);if(!allLists().includes(name))allLists().push(name)}
+function stub(x){return {id:x.id,title:x.title,year:String(x.year||""),poster:safePath(x.poster),backdrop:"",plot:"",date:"",runtime:0,score:"",genres:[],director:[],cast:[],keywords:[],videos:[],reviews:[],stream:[],rent:[],buy:[],rel:[],at:Date.now()}}
 let filter="all",query="",genre="",addMode=false,panel="",timer;
 function viewList(){
  const genres=[...new Set(S.movies.filter(m=>!m.archived).flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
@@ -215,15 +270,20 @@ function viewList(){
  <form id="sf" class="bar"><input id="q" type="search" placeholder="${addMode?"Find a new movie on TMDB…":"Search your list…"}" aria-label="Search" value="${esc(query)}"><button type="button" data-mode class="${addMode?"on":""}" aria-pressed="${addMode}">+ TMDB</button></form>
  <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${f[1]}</button>`).join("")}</div>
  <select id="genre" aria-label="Category"><option value="">All genres</option>${genres.map(g=>`<option ${g===genre?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
+ <div class="bar"><select id="listsel" aria-label="List"><option value="">All movies</option>${allLists().map(n=>`<option ${n===list?"selected":""}>${esc(n)}</option>`).join("")}</select>
+ <button type="button" data-select class="${sel?"on":""}">Select</button></div>
+ ${list?'<div class="g3"><button data-sharelist>Share list</button><button data-renamelist>Rename</button><button data-droplist>Delete list</button></div>':""}
  <div id="results"></div><div id="list"></div>`;
  drawList();
  if(addMode&&query.trim())search();
 }
 function drawList(){
  const el=$("#list");if(!el)return;
- const list=S.movies.filter(m=>!m.archived&&(filter==="all"||(filter==="seen")===!!m.watched)&&(!genre||m.d?.genres.some(g=>g.name===genre))&&(addMode||norm(titleOf(m)).includes(norm(query))));
+ const shown=S.movies.filter(m=>!m.archived&&(!list||m.lists?.includes(list))&&(filter==="all"||(filter==="seen")===!!m.watched)&&(!genre||m.d?.genres.some(g=>g.name===genre))&&(addMode||norm(titleOf(m)).includes(norm(query))));
  el.hidden=addMode&&!!query.trim();
- el.innerHTML=list.map(itemHtml).join("")||'<p class="g">No movies here.</p>';
+ el.innerHTML=shown.map(itemHtml).join("")||'<p class="g">No movies here.</p>';
+ if(sel)el.querySelectorAll(".item").forEach(e=>{const on=sel.has(e.dataset.open);e.classList.toggle("sel",on);e.insertAdjacentHTML("afterbegin",`<span class="tick" role="checkbox" aria-checked="${on}">${on?"✓":""}</span>`)});
+ selBar();
 }
 let found=[];
 async function search(){
@@ -281,6 +341,7 @@ function viewMovie(uid){
  ${m.check||m.missing?`<div class="box"><p class="warn">${m.missing?"This title was not found.":"This may not be the movie you meant."}</p><div class="g2">${m.check?'<button data-ok>It is right</button>':""}<button data-wrong>Find another</button></div></div>`:""}
  ${m.limited?'<div class="box"><p class="warn">Limited info for now.</p><p class="g">The full details load by themselves when you are online.</p></div>':""}
  ${m.watched?`<button class="seen" data-editdate>✓ Watched · ${esc(dayLabel(m.date))} ✎</button>`:""}
+ <button class="seen" data-lists style="color:inherit">☰ ${m.lists?.length?esc(m.lists.join(", ")):"Add to list"}</button>
  <div class="g3">${act("rate",m.rating?RATINGS[m.rating]:"Rate",!!m.rating)}${act("remind",m.remind?"⏰ Set":"Remind me",!!m.remind)}${d?act("share","Share"):""}</div>
  ${panel?`<div class="box" style="margin:0">${panels[panel]||""}</div>`:""}
  ${d?`<h2>Plot</h2><p>${esc(d.plot)||"No plot yet."}</p>
@@ -484,11 +545,11 @@ async function server(id,body){
  if(!r.ok)throw new Error(t==="Not found"||t.startsWith("Server setup")?"Server backup isn't set up yet.":t.slice(0,120));
  return t}
 /* Only your own data and the movie's number; details are loaded again on restore */
-const slim=m=>({title:titleOf(m),year:m.year,id:m.d?.id,poster:m.d?.poster,watched:m.watched,date:m.date,rating:m.rating,tags:m.tags,note:m.note,archived:m.archived,remind:m.remind});
+const slim=m=>({title:titleOf(m),year:m.year,id:m.d?.id,poster:m.d?.poster,watched:m.watched,date:m.date,rating:m.rating,tags:m.tags,note:m.note,archived:m.archived,remind:m.remind,lists:m.lists});
 async function backUp(){
  let code=myCode();if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>ABC[b%32]).join("")}
  const v=await vault(code),iv=crypto.getRandomValues(new Uint8Array(12));
- let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,movies:S.movies.map(slim),dismissed:S.dismissed}));
+ let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed}));
  data=await pipe(data,new CompressionStream("deflate-raw"));
  const sealed=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},v.key,data));
  await server(v.id,b64(iv)+"."+b64(sealed));
@@ -506,6 +567,9 @@ async function restore(code){
   if(have){for(const k in mine)if(!have[k])have[k]=mine[k];if(!have.d&&d){have.d=d;have.limited=true}}
   else{S.movies.unshift({uid:"b"+(x.id||added)+"-"+Date.now(),title:String(x.title),year:x.year,...mine,...(d?{d,limited:true}:{})});added++}
  }
+ const names=v=>Array.isArray(v)?v.map(listName).filter(Boolean):[];
+ names(data.lists).forEach(n=>{if(!allLists().includes(n))allLists().push(n)});
+ for(const x of data.movies){const m=S.movies.find(m=>x.id&&m.d?.id===x.id)||S.movies.find(m=>norm(titleOf(m))===norm(x.title)&&String(m.year)===String(x.year));if(m)names(x.lists).forEach(n=>putIn(m,n))}
  Object.assign(S.dismissed,data.dismissed);if(/^[A-Z]{2}$/.test(data.region))S.region=data.region;
  localStorage.setItem(CODE,code);save();return added;
 }
@@ -532,9 +596,10 @@ function viewSettings(){
 let armed=null;
 function render(){
  const [v,id]=route();armed=null;
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,about:viewAbout,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1))}[v]||viewList)();
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,about:viewAbout,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id)}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
+ if(v!=="list")sel=null;selBar();
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+v));
 }
 const current=()=>find(route()[1]);
@@ -544,7 +609,18 @@ function headerFade(){const t=document.querySelector(".top");if(!t)return;
 addEventListener("scroll",()=>requestAnimationFrame(headerFade),{passive:true});
 const redraw=()=>{const y=scrollY;render();scrollTo(0,y);headerFade()};
 
+/* Long press on a movie starts selecting */
+document.addEventListener("pointerdown",e=>{
+ held=false;clearTimeout(holdTimer);const it=e.target.closest("#list .item[data-open]");if(!it||sel)return;
+ const x=e.clientX,y=e.clientY,stop=()=>{clearTimeout(holdTimer);removeEventListener("pointermove",move)},move=v=>{if(Math.hypot(v.clientX-x,v.clientY-y)>10)stop()};
+ addEventListener("pointermove",move);addEventListener("pointerup",stop,{once:true});addEventListener("pointercancel",stop,{once:true});
+ holdTimer=setTimeout(()=>{stop();held=true;sel=new Set([it.dataset.open]);redraw()},500);
+});
+document.addEventListener("contextmenu",e=>{if(e.target.closest("#list .item"))e.preventDefault()});
 document.addEventListener("click",async e=>{
+ if(held){held=false;e.preventDefault();return}
+ const row=sel&&e.target.closest("#list .item[data-open]");
+ if(row){const u=row.dataset.open;sel.has(u)?sel.delete(u):sel.add(u);drawList();return}
  if(e.target.closest("a,input,textarea,label"))return;
  const b=e.target.closest("button");
  if(!b){const q=e.target.closest("[data-peek]");if(q){peek(Number(q.dataset.peek));return}
@@ -584,6 +660,24 @@ document.addEventListener("click",async e=>{
   if(route()[0]==="list")redraw();else location.hash="#/list";
   await sync();if(changed)await refreshAll()}
  else if("refresh" in x){await refreshAll()}
+ else if("select" in x){sel=sel?null:new Set();redraw()}
+ else if("endselect" in x){sel=null;redraw()}
+ else if("tolist" in x){listDialog([...sel])}
+ else if("lists" in x){listDialog([m.uid])}
+ else if("pick" in x||"newlist" in x){const name="pick" in x?x.pick:listName($("#newlist").value);if(!name){status("Type a list name.");return}
+  const many=picking.map(find).filter(Boolean);
+  if("pick" in x&&many.length===1&&many[0].lists?.includes(name))many[0].lists=many[0].lists.filter(n=>n!==name);else many.forEach(z=>putIn(z,name));
+  save();sel=null;redraw();if(many.length===1)listDialog(picking);else{$("#lists").close();status(`Added to ${name}.`);setTimeout(()=>status(""),3000)}}
+ else if("closelists" in x){$("#lists").close()}
+ else if("unlist" in x){for(const u of sel){const z=find(u);if(z)z.lists=(z.lists||[]).filter(n=>n!==list)}save();sel=null;redraw()}
+ else if("sharesel" in x){await shareMovies([...sel],list)}
+ else if("sharelist" in x){await shareMovies(S.movies.filter(z=>!z.archived&&z.lists?.includes(list)).map(z=>z.uid),list)}
+ else if("renamelist" in x){const name=listName(prompt("New name for this list",list));if(!name||name===list)return;
+  S.movies.forEach(z=>{if(z.lists?.includes(list)){z.lists=z.lists.filter(n=>n!==list);putIn(z,name)}});S.lists=[...new Set(allLists().map(n=>n===list?name:n))];list=name;save();redraw()}
+ else if("droplist" in x){if(!confirm(`Delete the list "${list}"? The movies stay in your collection.`))return;
+  S.movies.forEach(z=>{if(z.lists)z.lists=z.lists.filter(n=>n!==list)});S.lists=allLists().filter(n=>n!==list);list="";sel=null;save();redraw()}
+ else if("addall" in x){addIncoming(incoming.movies)}
+ else if("addpicked" in x){const chosen=[...document.querySelectorAll(".pick input:checked")].map(c=>incoming.movies[c.dataset.i]);if(!chosen.length){status("Tick at least one movie.");return}addIncoming(chosen)}
  else if("shareapp" in x){const url=location.href.split("#")[0]+"#/hello",text="Cinema Night: a movie list app";
   try{if(navigator.share)await navigator.share({title:"Cinema Night",text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
   catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e2){status("Could not share from this browser.")}}}
@@ -612,18 +706,19 @@ document.addEventListener("input",e=>{
  if(e.target.id==="note"){current().note=e.target.value;save()}
 });
 document.addEventListener("change",async e=>{
+ if(e.target.id==="listsel"){list=e.target.value;sel=null;redraw();return}
  const t=e.target;
  if(t.id==="genre"){genre=t.value;drawList()}
  if(t.id==="date"){setDate(t.value)}
  if(t.id==="imp"&&t.files[0]){
   try{const data=JSON.parse(await t.files[0].text());
    if(!Array.isArray(data.movies)||!data.movies.every(m=>m&&typeof m.uid==="string"&&typeof m.title==="string"))throw 0;
-   S={key:S.key,region:/^[A-Z]{2}$/.test(data.region)?data.region:"IL",movies:data.movies,dismissed:data.dismissed||{},cand:{}};save();location.hash="#/list";render();status("Backup restored.")}
+   S={key:S.key,region:/^[A-Z]{2}$/.test(data.region)?data.region:"IL",movies:data.movies,lists:Array.isArray(data.lists)?data.lists.map(listName).filter(Boolean):[],dismissed:data.dismissed||{},cand:{}};save();location.hash="#/list";render();status("Backup restored.")}
   catch(err){status("That file is not a Cinema Night backup.")}
  }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.open)location.hash="#/m/"+e.target.dataset.open});
-addEventListener("hashchange",()=>{$("#peek").close();panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
+addEventListener("hashchange",()=>{$("#peek").close();$("#lists").close();panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
 
 load();render();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");

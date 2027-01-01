@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.12.0 (minor): lists, multi-select, sharing several movies.
 - 0.11.0 (minor): share the app; friends start with an empty list.
 - 0.10.0 (minor): encrypted server backup with a recovery code.
 - 0.9.1 (patch): TMDB logo in Settings and About.
