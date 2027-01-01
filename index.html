@@ -58,6 +58,13 @@ dialog{background:#222229;color:#f2f2f2;border:1px solid #555;border-radius:12px
 .top .thumb{width:30px;height:44px;border-radius:4px;font-size:11px}
 b svg.tag{display:inline-block;vertical-align:-3px;margin-left:6px}
 dialog{max-height:85vh;overflow:auto}
+.top{--p:1;background:none;border:0;height:64px;isolation:isolate}
+.top .bg{position:absolute;inset:0;z-index:-1;background:#1e1e24 center 25%/cover;border-bottom:1px solid #333;opacity:var(--p)}
+.top .thumb,.top b,.top .gold{opacity:var(--p);transform:translateY(calc((1 - var(--p))*14px))}
+.top .thumb{width:34px;height:50px;transform:translateY(calc((1 - var(--p))*14px)) scale(calc(.7 + var(--p)*.3));box-shadow:0 2px 8px #0008}
+.top b,.top .gold{text-shadow:0 1px 4px #000}
+.top button[data-back],.top .mark{background:#16161acc;border:1px solid #ffffff33;border-radius:10px;width:44px}
+.hero.slim{height:240px;background-position:center 25%}
 </style>
 </head>
 <body>
@@ -66,7 +73,7 @@ dialog{max-height:85vh;overflow:auto}
 <nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
 <script>
 "use strict";
-const VERSION="0.6.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.6.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -235,7 +242,7 @@ function viewMovie(uid){
    <input id="msg" maxlength="140" placeholder="Short message (optional)" aria-label="Message" style="margin:8px 0">
    <button data-share style="width:100%">Send to a friend</button>`};
  $("#app").innerHTML=`
- <div class="top"><button data-back aria-label="Back">←</button>${poster(d?.poster,title).replace('class="poster"','class="poster thumb"')}<b>${esc(title)}</b><button class="mark" data-watch aria-pressed="${!!m.watched}" aria-label="Watched">${tagIcon(m.watched)}</button></div><div class="spacer"></div>
+ <div class="top"><div class="bg" ${safePath(d?.backdrop)?`style="background-image:linear-gradient(#16161a99,#16161add),url('${IMG}w780${safePath(d.backdrop)}')"`:""}></div><button data-back aria-label="Back">←</button>${poster(d?.poster,title).replace('class="poster"','class="poster thumb"')}<b>${esc(title)}</b><button class="mark" data-watch aria-pressed="${!!m.watched}" aria-label="Watched">${tagIcon(m.watched)}</button></div>${safePath(d?.backdrop)?"":'<div class="spacer"></div>'}
  ${safePath(d?.backdrop)?`<div class="hero slim" style="background-image:url('${IMG}w780${safePath(d.backdrop)}')"></div>`:""}
  <div class="mini">${poster(d?.poster,title)}<div>
  ${d?.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}
@@ -422,10 +429,15 @@ function render(){
  const [v,id]=route();armed=null;
  ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,s:()=>viewShared(id)}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
+ headerFade();
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+v));
 }
 const current=()=>find(route()[1]);
-const redraw=()=>{const y=scrollY;render();scrollTo(0,y)};
+/* Movie header: fades in over the backdrop as you scroll */
+function headerFade(){const t=document.querySelector(".top");if(!t)return;
+ const h=document.querySelector(".hero.slim");t.style.setProperty("--p",h?Math.min(1,Math.max(0,(scrollY-(h.offsetHeight-150))/90)).toFixed(3):1)}
+addEventListener("scroll",()=>requestAnimationFrame(headerFade),{passive:true});
+const redraw=()=>{const y=scrollY;render();scrollTo(0,y);headerFade()};
 
 document.addEventListener("click",async e=>{
  if(e.target.closest("a,input,textarea,label"))return;
@@ -488,7 +500,7 @@ document.addEventListener("change",async e=>{
  }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.open)location.hash="#/m/"+e.target.dataset.open});
-addEventListener("hashchange",()=>{$("#peek").close();panel="";clearTimeout(timer);render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{$("#peek").close();panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
 
 load();render();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");

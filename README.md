@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.6.1 (patch): movie header appears gradually while scrolling.
 - 0.6.0 (minor): quick view for movies not yet added, calendar reminders, watched tag and thumbnail in the movie header; fixed search text being cleared by the TMDB toggle.
 - 0.5.0 (minor): category filter, slimmer main screen, fixed movie header, compact actions, delete confirmation, aligned controls.
 - 0.4.0 (minor): share a movie by link; friends can view and save it without a key.
