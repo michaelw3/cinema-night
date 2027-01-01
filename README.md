@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.9.0 (minor): no key needed; per-user daily limit and a private usage page on the server.
 - 0.8.0 (minor): sharing server switched on (short links, previews, full details without a key).
 - 0.7.2 (patch): new app icon.
 - 0.7.1 (patch): "Added" opens the movie; the page no longer scrolls behind a popup.

@@ -78,7 +78,7 @@ dialog{overscroll-behavior:contain}
 "use strict";
 /* Sharing server address (see server/README.md). Empty = off. */
 const SERVER="https://cinema-night.michaelw3.workers.dev";
-const VERSION="0.8.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.9.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -95,8 +95,15 @@ const status=t=>{$("#status").textContent=t||""};
 const initials=t=>esc(String(t).split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase());
 const poster=(path,title)=>safePath(path)?`<img class="poster" loading="lazy" alt="" src="${IMG}w185${safePath(path)}">`:`<div class="poster">${initials(title)}</div>`;
 
+/* Without an own key, lookups go through the server */
+const canLookup=()=>!!(S.key||SERVER);
+function deviceId(){let v="";try{v=localStorage.getItem("cinemaNight.device")||""}catch(e){}
+ if(!/^[a-z0-9]{8,20}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("");try{localStorage.setItem("cinemaNight.device",v)}catch(e){}}
+ return v}
 async function api(path,params={}){
- if(!S.key&&SERVER&&/^\/movie\/\d+$/.test(path)){const r=await fetch(SERVER+"/api"+path);if(!r.ok)throw new Error("Sharing server error "+r.status);return r.json()}
+ if(!S.key&&SERVER&&/^\/(movie\/\d+|search\/movie|genre\/movie\/list)$/.test(path)){
+  const q=new URLSearchParams(path.startsWith("/search")?params:{});q.set("c",deviceId());
+  const r=await fetch(SERVER+"/api"+path+"?"+q);if(!r.ok)throw new Error((await r.text()).slice(0,120)||"Server error "+r.status);return r.json()}
  const u=new URL("https://api.themoviedb.org/3"+path);
  for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
  const opt={};
@@ -136,8 +143,8 @@ async function match(m){
 }
 let syncing=false;
 async function sync(){
- if((!S.key&&!SERVER)||syncing)return;syncing=true;
- const todo=S.movies.filter(m=>m.limited||(S.key&&!m.d&&!m.missing));
+ if(!canLookup()||syncing)return;syncing=true;
+ const todo=S.movies.filter(m=>m.limited||(!m.d&&!m.missing));
  try{for(let i=0;i<todo.length;i++){status(`Loading movie ${i+1} of ${todo.length}…`);const t=todo[i];if(t.limited){t.d=await details(t.d.id);t.limited=false}else await match(t);save();if(route()[0]==="list")drawList()}
   if(route()[0]==="m"||route()[0]==="list")redraw();status("")}
  catch(e){status(e.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":e.message)}
@@ -149,7 +156,7 @@ function keyForm(){return `<ol class="g" style="padding-left:18px">
  <li><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Open the API page</a>, request a key, then copy the API key.</li>
  <li>Come back here and paste it.</li></ol>
  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.key)}" aria-label="TMDB key" placeholder="Your TMDB key">
- <div class="g2"><button data-paste>Paste</button><button data-savekey>Check and save</button></div>`}
+ <div class="g2"><button data-paste>Paste</button><button data-savekey>${SERVER?"Save":"Check and save"}</button></div>`}
 const route=()=>(location.hash.slice(2)||"list").split("/");
 const find=uid=>S.movies.find(m=>m.uid===uid);
 const titleOf=m=>m.d?.title||m.title;
@@ -193,7 +200,7 @@ function viewList(){
  const genres=[...new Set(S.movies.filter(m=>!m.archived).flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
  if(genre&&!genres.includes(genre))genre="";
  $("#app").innerHTML=`<h1>Cinema Night</h1>
- ${S.key?"":`<div class="box" style="margin:0 0 10px"><b>One-time setup</b><p class="g">A free key loads posters, plots and trailers.</p>${keyForm()}</div>`}
+ ${canLookup()?"":`<div class="box" style="margin:0 0 10px"><b>One-time setup</b><p class="g">A free key loads posters, plots and trailers.</p>${keyForm()}</div>`}
  <form id="sf" class="bar"><input id="q" type="search" placeholder="${addMode?"Find a new movie on TMDB…":"Search your list…"}" aria-label="Search" value="${esc(query)}"><button type="button" data-mode class="${addMode?"on":""}" aria-pressed="${addMode}">+ TMDB</button></form>
  <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${f[1]}</button>`).join("")}</div>
  <select id="genre" aria-label="Category"><option value="">All genres</option>${genres.map(g=>`<option ${g===genre?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
@@ -210,7 +217,7 @@ function drawList(){
 let found=[];
 async function search(){
  const box=$("#results");
- if(!S.key){box.innerHTML='<p class="warn">Add your TMDB key in Settings first.</p>';return}
+ if(!canLookup()){box.innerHTML='<p class="warn">Add your TMDB key in Settings first.</p>';return}
  if(!query.trim())return;
  box.innerHTML='<p class="g">Searching…</p>';
  try{await loadGenres().catch(()=>{});const asked=query;found=((await api("/search/movie",{query:query.trim()})).results||[]).slice(0,8);
@@ -320,7 +327,7 @@ async function share(m){
 let shared=null;
 /* Short link from the sharing server: #/t/<movie id>/<rating>/<message> */
 async function fromServer(id,rating,msg){
- if(!/^[1-9]\d{0,9}$/.test(id)||(!S.key&&!SERVER))throw 0;
+ if(!/^[1-9]\d{0,9}$/.test(id)||!canLookup())throw 0;
  let note="";try{note=decodeURIComponent(msg||"")}catch(e){}
  return {rating:RATINGS[rating]?rating:"",msg:note.slice(0,140),on:day(),region:S.region,full:true,d:await details(id)};
 }
@@ -344,7 +351,7 @@ async function viewShared(code,short){
 }
 async function addShared(){
  const d=shared.d;
- if(S.key){try{await addById(d.id)}catch(e){status(e.message)}}
+ if(canLookup()){try{await addById(d.id)}catch(e){status(e.message)}}
  const full=shared.full;
  if(!S.movies.some(m=>m.d?.id===d.id)){S.movies.unshift({uid:"t"+d.id+"-"+Date.now(),title:d.title,year:Number(d.year)||"",d,limited:!full});save()}
  location.hash="#/m/"+S.movies.find(m=>m.d?.id===d.id).uid;
@@ -402,7 +409,7 @@ function viewSuggestions(){
  $("#app").innerHTML=`<h1>For you</h1><div id="taste"></div>
  <div class="g4">${[["all","All"],["stream","Streaming"],["rent","Rent"],["mine","My list"]].map(f=>`<button data-sfilter="${f[0]}" class="${sfilter===f[0]?"on":""}">${f[1]}</button>`).join("")}</div><div id="sugg"></div>`;
  drawSuggestions();
- if(S.key)refreshCandidates();
+ if(canLookup())refreshCandidates();
 }
 function drawSuggestions(){
  const el=$("#sugg");if(!el)return;
@@ -437,7 +444,7 @@ function viewArchive(){
 }
 function viewSettings(){
  $("#app").innerHTML=`<h1>Settings</h1>
- <h2>TMDB key</h2><p class="g">Stays on this device.</p>${keyForm()}
+ <h2>TMDB key${SERVER?" (optional)":""}</h2><p class="g">${SERVER?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device."}</p>${keyForm()}
  <h2>Country for streaming</h2><input id="region" maxlength="2" value="${esc(S.region)}" aria-label="Two letter country code">
  <div class="g2"><button data-refresh style="grid-column:1/-1">Refresh all movie data</button></div>
  <h2>Backup</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
@@ -492,10 +499,10 @@ document.addEventListener("click",async e=>{
  else if("delete" in x){$("#confirm").showModal()}
  else if("paste" in x){try{$("#key").value=(await navigator.clipboard.readText()).trim()}catch(err){status("Could not paste. Press and hold in the box, then choose Paste.")}}
  else if("savekey" in x){const key=$("#key").value.trim(),region=$("#region")?.value.trim().toUpperCase()||S.region,changed=region!==S.region,old=S.key;
-  if(!key){status("Paste your key first.");return}
+  if(!key&&!SERVER){status("Paste your key first.");return}
   S.key=key;status("Checking the key…");
-  try{await api("/configuration")}catch(err){S.key=old;status(err.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":err.message);return}
-  S.region=region;S.movies.forEach(z=>{z.missing=false});if(changed)S.cand={};save();status("Key saved.");
+  try{if(key)await api("/configuration")}catch(err){S.key=old;status(err.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":err.message);return}
+  S.region=region;S.movies.forEach(z=>{z.missing=false});if(changed)S.cand={};save();status(key?"Key saved.":"Saved.");
   navigator.storage?.persist?.().catch(()=>{});
   if(route()[0]==="list")redraw();else location.hash="#/list";
   await sync();if(changed)await refreshAll()}
@@ -503,7 +510,7 @@ document.addEventListener("click",async e=>{
  else if("export" in x){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,key:"",cand:{}},null,1)],{type:"application/json"}));a.download="cinema-night-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 });
 async function refreshAll(){
- if(!S.key){status("Add your TMDB key first.");return}
+ if(!canLookup()){status("Add your TMDB key first.");return}
  try{const list=S.movies.filter(m=>m.d);for(let i=0;i<list.length;i++){status(`Refreshing ${i+1} of ${list.length}…`);list[i].d=await details(list[i].d.id);list[i].limited=false}S.cand={};save();status("");await sync()}
  catch(e){status(e.message)}
 }
