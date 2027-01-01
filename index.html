@@ -96,9 +96,9 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 "use strict";
 /* Sharing server address (see server/README.md). Empty = off. */
 const SERVER="https://cinema-night.michaelw3.workers.dev";
-/* Search and adding without an own key. Off until TMDB confirms it is allowed. */
-const OPEN=false;
-const VERSION="0.16.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+/* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
+const OPEN=true;
+const VERSION="0.17.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -149,7 +149,7 @@ const HE={
 "Mark a few movies as watched and rate them. Your picks will appear here.":"סמנו כמה סרטים כנצפו ודרגו אותם. ההמלצות יופיעו כאן.",
 "Strong match":"התאמה גבוהה","Good match":"התאמה טובה","Possible match":"התאמה אפשרית","Not for me":"לא בשבילי","No picks for this filter yet.":"אין עדיין המלצות בסינון הזה.","Nothing archived.":"הארכיון ריק.",
 " (optional)":" (לא חובה)","The app works without one. With your own key there is no daily limit. It stays on this device.":"האפליקציה עובדת גם בלי. עם מפתח משלך אין מגבלה יומית. הוא נשמר במכשיר הזה.","Stays on this device.":"נשמר במכשיר הזה.",
-"Country for streaming":"מדינה לסטרימינג","Automatic":"אוטומטי","Usage and admin":"שימוש וניהול","Your server use today":"השימוש שלך בשרת היום","{u} of {l} requests. Resets at midnight UTC.":"{u} מתוך {l} בקשות. מתאפס בחצות UTC.","Counts movie nights, server backup and movie details loaded without your own key. Lookups with your own key go straight to TMDB.":"נספרים מפגשי סרט, גיבוי בשרת ופרטי סרטים שנטענו בלי מפתח אישי. בקשות עם מפתח משלך נשלחות ישירות ל-TMDB.","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
+"Country for streaming":"מדינה לסטרימינג","Automatic":"אוטומטי","Usage and admin":"שימוש וניהול","Your server use today":"השימוש שלך בשרת היום","{u} of {l} requests. Resets at midnight UTC.":"{u} מתוך {l} בקשות. מתאפס בחצות UTC.","Counts movie nights, server backup and searches and movie details without your own key. Lookups with your own key go straight to TMDB.":"נספרים מפגשי סרט, גיבוי בשרת חיפושים ופרטי סרטים ללא מפתח אישי. בקשות עם מפתח משלך נשלחות ישירות ל-TMDB.","Refresh all movie data":"רענון כל נתוני הסרטים","Share this app":"שיתוף האפליקציה","Send Cinema Night to a friend":"שליחת Cinema Night לחבר",
 "Backup file":"קובץ גיבוי","Your ratings and notes live only in this browser. Export now and then.":"הדירוגים וההערות נשמרים רק בדפדפן הזה. כדאי לייצא מדי פעם.","Export backup":"ייצוא גיבוי","Import backup":"ייבוא גיבוי","About, terms and privacy":"אודות, תנאים ופרטיות",
 "The browser will not clear this data automatically.":"הדפדפן לא ימחק את הנתונים אוטומטית.","The browser may clear this data if the phone runs low on space.":"הדפדפן עלול למחוק את הנתונים אם האחסון בטלפון מתמלא.",
 "Server backup":"גיבוי בשרת","Encrypted on this device, so the server can't read it. No warranty: keep your own export too. If you lose the code, the backup can't be opened.":"מוצפן במכשיר, כך שהשרת לא יכול לקרוא אותו. ללא אחריות: שמרו גם קובץ ייצוא. אם תאבדו את הקוד, לא ניתן לפתוח את הגיבוי.",
@@ -402,7 +402,7 @@ async function search(){
  if(!query.trim())return;
  box.innerHTML=`<p class="g">${t("Searching…")}</p>`;
  try{await loadGenres().catch(()=>{});const asked=query;const q={query:query.trim()};
-  const [en,he]=await Promise.all([api("/search/movie",q),LANG==="he"&&S.key?api("/search/movie",{...q,language:"he-IL"}).catch(()=>null):null]);
+  const [en,he]=await Promise.all([api("/search/movie",q),LANG==="he"?api("/search/movie",{...q,language:"he-IL"}).catch(()=>null):null]);
   found=(en.results||[]).slice(0,8);
   /* Hebrew where TMDB has it, otherwise keep the English */
   for(const r of found){const h=he?.results?.find(x=>x.id===r.id);if(h){if(h.title&&h.title!==h.original_title)r.title=h.title;if(h.overview)r.overview=h.overview}}
@@ -789,7 +789,7 @@ const ABOUT_HE=()=>`<h1>אודות</h1>
  <p class="g">נתוני הסרטים, התמונות ומידע הסטרימינג שייכים לבעליהם, ועלולים להיות שגויים או לא מעודכנים. מפתח TMDB שלך כפוף לתנאי TMDB.</p>
  <h2>פרטיות</h2>
  <p class="g"><b>במכשיר שלך:</b> הרשימה, הדירוגים, ההערות, ההגדרות, מפתח ה-TMDB וקוד מכשיר אקראי. אין חשבון, ואין באפליקציה פרסומות או ניתוח שימוש.</p>
- <p class="g"><b>שרת השיתוף</b> (Cloudflare) משמש לקישורים קצרים ולפרטי סרטים ללא מפתח. כדי למנוע ניצול לרעה הוא עשוי לספור בקשות יומיות לפי קוד המכשיר וצורה מעורבלת של כתובת הרשת, ולשמור 30 יום. הוא גם מחזיר לאפליקציה את המדינה שלך לפי כתובת הרשת, בלי לשמור אותה. קישורים קצרים כוללים את הסרט, ואת הדירוג וההודעה אם הוספתם, ולכן השרת וכל מי שמחזיק בקישור יכולים לראות אותם.</p>
+ <p class="g"><b>שרת השיתוף</b> (Cloudflare) משמש לקישורים קצרים ולחיפוש ולפרטי סרטים כשאין מפתח אישי (מה שמחפשים נשלח אליו ומשם ל-TMDB). כדי למנוע ניצול לרעה הוא עשוי לספור בקשות יומיות לפי קוד המכשיר וצורה מעורבלת של כתובת הרשת, ולשמור 30 יום. הוא גם מחזיר לאפליקציה את המדינה שלך לפי כתובת הרשת, בלי לשמור אותה. קישורים קצרים כוללים את הסרט, ואת הדירוג וההודעה אם הוספתם, ולכן השרת וכל מי שמחזיק בקישור יכולים לראות אותם.</p>
  <p class="g"><b>גורמים נוספים שמקבלים בקשות מהדפדפן,</b> כולל כתובת הרשת: GitHub (אירוח האפליקציה), TMDB (נתונים ותמונות), YouTube (טריילרים), ואם משתמשים בתזכורות, Google Calendar.</p>
  <p class="g"><b>גיבוי בשרת</b> (רק אם משתמשים בו): הרשימה, הדירוגים, ההערות והתזכורות, מוצפנים במכשיר עם קוד השחזור. אין לנו יכולת לקרוא אותם או לשחזר קוד שאבד. הגיבוי נמחק אם לא נשמר מחדש במשך שנה, ואפשר למחוק אותו בהגדרות.</p>
  <p class="g"><b>מפגשי סרט</b> (רק אם משתמשים בהם): השמות שהמשתתפים מקלידים, ההצעות, ההצבעות, רשימת ההבאה והצ'אט נשמרים בשרת ללא הצפנה. כל מי שמחזיק בקישור ההזמנה יכול להצטרף ולראות אותם. מפגש נמחק כשהמארח מסיים אותו, או 60 יום אחרי השינוי האחרון.</p>
@@ -809,7 +809,7 @@ function viewAbout(){
  <p class="g">Movie data, images and streaming information belong to their owners and may be wrong or out of date. Your own TMDB key is subject to TMDB's terms.</p>
  <h2>Privacy</h2>
  <p class="g"><b>On your device:</b> your list, ratings, notes, settings, TMDB key and a random device code. There is no account, and the app has no ads or analytics.</p>
- <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and for movie details without a key. To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. It also tells the app your country, read from your network address, without storing it. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
+ <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and, without your own key, for movie search and details (what you search for is sent to it and on to TMDB). To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. It also tells the app your country, read from your network address, without storing it. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
  <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
  <p class="g"><b>Server backup</b> (only if you use it): your list, ratings, notes and reminders, encrypted on your device with your recovery code. We can't read it or recover a lost code. It is removed if not saved again for a year, and you can delete it in Settings.</p>
  <p class="g"><b>Movie nights</b> (only if you use them): the names members type, suggestions, votes, the bring list and chat are stored on the server without encryption. Anyone with the invite link can join and see them. A night is removed when the host ends it, or 60 days after the last change.</p>
@@ -821,7 +821,7 @@ function viewAbout(){
 }
 /* Help page: [tab, section, points] */
 const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies",lists:"Lists",share:"Sharing",backup:"Backup",problems:"Problems"},s:[
-["start","Getting started",["Open <b>Settings</b> and follow the steps to get a free TMDB key, then paste it.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
+["start","Getting started",["No account or key is needed.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
 ["start","Put it on your home screen",["In Chrome: menu ⋮ → <b>Add to home screen</b> → Install.","The installed app may start empty. Export a backup first, then import it there."]],
 ["movies","Finding movies",["The search box filters your own list. With <b>+ TMDB</b> on, it searches all movies.","Filter by All, To watch, Watched, or by genre.","Tap a search result to preview it before adding."]],
 ["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar.","<b>For you</b> suggests movies from what you watched and rated."]],
@@ -829,10 +829,10 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
 ["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>Settings → Share this app</b> sends a friend an empty app."]],
 ["backup","Backup",["Your data stays in this browser.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
-["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","The chosen movie is added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to take it.","Without a TMDB key you can suggest only movies already in your list. <b>Why?</b> See Start → Why do I need a key."]],
-["problems","Something is wrong?",["<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection and your key, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
+["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","The chosen movie is added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to take it."]],
+["problems","Something is wrong?",["<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
-["start","איך מתחילים",["פתחו את <b>הגדרות</b>, עקבו אחרי השלבים לקבלת מפתח TMDB חינמי והדביקו אותו.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
+["start","איך מתחילים",["לא צריך חשבון או מפתח.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
 ["start","הוספה למסך הבית",["ב-Chrome: תפריט ⋮ ← <b>הוספה למסך הבית</b> ← התקנה.","האפליקציה המותקנת עשויה להתחיל ריקה. ייצאו קודם גיבוי וייבאו אותו שם."]],
 ["movies","חיפוש סרטים",["תיבת החיפוש מסננת את הרשימה שלכם. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים.","אפשר לסנן לפי הכול, לצפייה, נצפו או ז'אנר.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
 ["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google.","<b>בשבילך</b> ממליץ על סרטים לפי מה שצפיתם ודירגתם."]],
@@ -840,8 +840,8 @@ he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סר
 ["lists","רשימות",["לחצו לחיצה ארוכה על סרט, או על <b>בחירה</b>, ואז <b>הוספה לרשימה</b>.","סרט יכול להיות בכמה רשימות.","בחרו רשימה כדי לשתף, לשנות שם או למחוק. מחיקת רשימה לא מוחקת את הסרטים."]],
 ["share","שיתוף",["בעמוד סרט לחצו <b>שיתוף</b> כדי לשלוח אותו, עם הדירוג והודעה אם תרצו.","אפשר לשתף רשימה שלמה או סרטים נבחרים (עד 50). הדירוגים וההערות לא נשלחים.","החבר רואה תצוגה מקדימה ובוחר <b>הוספת הכול</b> או <b>הוספת הנבחרים</b>.","<b>הגדרות ← שיתוף האפליקציה</b> שולח לחבר אפליקציה ריקה."]],
 ["backup","גיבוי",["המידע נשמר בדפדפן הזה.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. שמרו את קוד השחזור: בלעדיו לא ניתן לפתוח את הגיבוי."]],
-["nights","מפגשי סרט",["פתחו את <b>מפגשים</b>, צרו מפגש ולחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם.","כל אחד מציע עד 2 סרטים ומצביע לכל מה שירצה לראות. המארח לוחץ <b>בחירה בסרט</b>, וכך גם מכריעים תיקו.","הסרט שנבחר נוסף לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו.","בלי מפתח TMDB אפשר להציע רק סרטים שכבר ברשימה שלכם."]],
-["problems","משהו לא תקין?",["<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור ואת המפתח, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
+["nights","מפגשי סרט",["פתחו את <b>מפגשים</b>, צרו מפגש ולחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם.","כל אחד מציע עד 2 סרטים ומצביע לכל מה שירצה לראות. המארח לוחץ <b>בחירה בסרט</b>, וכך גם מכריעים תיקו.","הסרט שנבחר נוסף לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו."]],
+["problems","משהו לא תקין?",["<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
 let helpTab="start";
 function viewHelp(){
  const h=HELP[LANG],why=OPEN?[]:[["start",...(LANG==="he"?["למה צריך מפתח?",["נתוני הסרטים מגיעים מ-TMDB. עד ש-TMDB יאשרו שימוש משותף, כל אחד צריך מפתח חינמי משלו כדי לחפש ולהוסיף סרטים.","<b>בלי מפתח</b> אפשר לקבל סרטים ורשימות מקישור, להצטרף למפגש, להצביע, לכתוב בצ'אט ולבחור מה להביא.","בלי מפתח אי אפשר לחפש סרטים חדשים, ובמפגש אפשר להציע רק סרטים שכבר ברשימה."]]:["Why do I need a key?",["Movie data comes from TMDB. Until TMDB allows shared use, everyone needs their own free key to search and add movies.","<b>Without a key</b> you can get movies and lists from a link, join a movie night, vote, chat and choose what to bring.","Without a key you can't search for new movies, and on a movie night you can suggest only movies already in your list."]])]];
@@ -907,7 +907,7 @@ function tapVersion(){clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1500
  redraw()}
 async function showUsage(){
  try{const r=await fetch(SERVER+"/api/usage?c="+deviceId());if(!r.ok)return;const u=await r.json(),el=$("#usage");
-  if(el)el.innerHTML=`<h2>${t("Your server use today")}</h2><progress max="${Number(u.limit)}" value="${Number(u.used)}" style="width:100%"></progress><p class="g">${t("{u} of {l} requests. Resets at midnight UTC.",{u:Number(u.used),l:Number(u.limit)})}</p><p class="g">${t("Counts movie nights, server backup and movie details loaded without your own key. Lookups with your own key go straight to TMDB.")}</p>`}catch(e){}
+  if(el)el.innerHTML=`<h2>${t("Your server use today")}</h2><progress max="${Number(u.limit)}" value="${Number(u.used)}" style="width:100%"></progress><p class="g">${t("{u} of {l} requests. Resets at midnight UTC.",{u:Number(u.used),l:Number(u.limit)})}</p><p class="g">${t("Counts movie nights, server backup and searches and movie details without your own key. Lookups with your own key go straight to TMDB.")}</p>`}catch(e){}
 }
 function viewSettings(){
  $("#app").innerHTML=`<h1>${t("Settings")}</h1>

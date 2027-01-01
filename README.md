@@ -4,9 +4,9 @@ Movie watchlist for the phone: search, details, trailers, watched and ratings, s
 
 ## Use it
 1. Open the site in Chrome on your phone and choose "Add to Home screen".
-2. Follow the one-time setup on the first screen to add your free TMDB key.
+2. Search and add movies. No key or account is needed.
 
-The key and your data stay in the browser. Never commit a key. Export a backup from Settings now and then.
+Your data (and your own TMDB key, if you add one) stays in the browser. Never commit a key. Export a backup from Settings now and then.
 
 ## Publishing
 GitHub Pages, deployed from the `main` branch root. No custom workflows and no APK builds.
@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
 - 0.16.0 (minor): movie nights with invite link, suggestions, votes, bring list and chat.
 - 0.15.0 (minor): hidden admin button (tap the version 7 times).
 - 0.14.0 (minor): country picker, set automatically from the connection.

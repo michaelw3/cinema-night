@@ -83,7 +83,9 @@ function route(url) {
   if (url.pathname === "/api/search/movie") {
     const query = (url.searchParams.get("query") || "").trim().slice(0, 100), year = url.searchParams.get("primary_release_year");
     if (!query) return null;
-    return { path: "/search/movie", params: /^\d{4}$/.test(year) ? { query, primary_release_year: year } : { query } };
+    const params = /^\d{4}$/.test(year) ? { query, primary_release_year: year } : { query };
+    if (url.searchParams.get("language") === "he-IL") params.language = "he-IL";
+    return { path: "/search/movie", params };
   }
   return null;
 }
