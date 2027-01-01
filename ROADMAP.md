@@ -39,6 +39,9 @@ Proposed extras (not requested):
 - Small chat room for each night
 - "Who brings what" list: host adds items, members tap to take one and can add more
 
+## Security (later)
+- Stronger login for the admin page: for example Cloudflare Access with an emailed one-time code in front of /admin, and a lock after repeated wrong passwords
+
 ## Sharing
 - Small server (for example Cloudflare Workers, free tier): short links, WhatsApp link preview, full data for friends without a key. The TMDB key is stored on the server, with limits on use.
 - Share inside the app with friends who have it: sign-in, friends list, permission to share, careful handling of contacts
