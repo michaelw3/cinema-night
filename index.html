@@ -92,7 +92,7 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.13.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.13.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -151,7 +151,7 @@ const HE={
 "Your recovery code:":"קוד השחזור שלך:","Back up now":"גיבוי עכשיו","Copy code":"העתקת הקוד","Recovery code from another device":"קוד שחזור ממכשיר אחר","Recovery code":"קוד שחזור","Delete from server":"מחיקה מהשרת",
 "Paste your key first.":"הדביקו קודם את המפתח.","Checking the key…":"בודק את המפתח…","Key saved.":"המפתח נשמר.","Saved.":"נשמר.","Could not paste. Press and hold in the box, then choose Paste.":"ההדבקה נכשלה. לחצו לחיצה ארוכה בתיבה ובחרו הדבק.",
 "Cinema Night: a movie list app":"Cinema Night: אפליקציה לרשימת סרטים","Enter the 20 character recovery code.":"הזינו את קוד השחזור בן 20 התווים.","Delete the backup from the server?":"למחוק את הגיבוי מהשרת?","Working…":"עובד…",
-"Backed up. Keep your recovery code somewhere safe.":"גובה. שמרו את קוד השחזור במקום בטוח.","Restored. {n} movies added.":"שוחזר. סרטים שנוספו: {n}.","Server backup deleted.":"הגיבוי בשרת נמחק.","That code can't open the backup.":"הקוד לא פותח את הגיבוי.","Could not reach the server.":"אין גישה לשרת.","Server backup isn't set up yet.":"גיבוי בשרת עדיין לא מוגדר.","No backup for that code":"אין גיבוי לקוד הזה",
+"Backed up. Keep your recovery code somewhere safe.":"גובה. שמרו את קוד השחזור במקום בטוח.","Restored. {n} movies added.":"שוחזר. סרטים שנוספו: {n}.","There are no movies to back up.":"אין סרטים לגיבוי.","Server backup deleted.":"הגיבוי בשרת נמחק.","That code can't open the backup.":"הקוד לא פותח את הגיבוי.","Could not reach the server.":"אין גישה לשרת.","Server backup isn't set up yet.":"גיבוי בשרת עדיין לא מוגדר.","No backup for that code":"אין גיבוי לקוד הזה",
 "Code copied.":"הקוד הועתק.","Press and hold the code to copy it.":"לחצו לחיצה ארוכה על הקוד כדי להעתיק.","Add your TMDB key first.":"הוסיפו קודם מפתח TMDB.","Refreshing {i} of {n}…":"מרענן {i} מתוך {n}…",
 "Backup restored.":"הגיבוי שוחזר.","That file is not a Cinema Night backup.":"הקובץ אינו גיבוי של Cinema Night.","This browser is not saving your data. Export a backup in Settings.":"הדפדפן לא שומר את הנתונים. ייצאו גיבוי בהגדרות.","This browser is not saving your data. Try Chrome or another browser.":"הדפדפן לא שומר את הנתונים. נסו Chrome או דפדפן אחר.",
 "Language":"שפה","Back to settings":"חזרה להגדרות"
@@ -168,8 +168,9 @@ const plotOf=d=>LANG==="he"&&d.he?.plot||d.plot;
 const nameOf=d=>LANG==="he"&&d.he?.title||d.title;
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
- if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
-  if(/^#\/([stl]\/|hello)/.test(location.hash)){S.movies=[];save()}}
+ if(!S){S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
+  /* Only a brand new visitor who came through a shared link starts empty */
+  if(/^#\/([stl]\/|hello)/.test(location.hash)){S.movies=[];save()}}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -680,6 +681,8 @@ async function server(id,body){
 /* Only your own data and the movie's number; details are loaded again on restore */
 const slim=m=>({title:original(m),year:m.year,id:m.d?.id,poster:m.d?.poster,watched:m.watched,date:m.date,rating:m.rating,tags:m.tags,note:m.note,archived:m.archived,remind:m.remind,lists:m.lists});
 async function backUp(){
+ /* never replace a good backup with an empty list */
+ if(!S.movies.length)throw new Error("There are no movies to back up.");
  let code=myCode();if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>ABC[b%32]).join("")}
  const v=await vault(code),iv=crypto.getRandomValues(new Uint8Array(12));
  let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed}));
