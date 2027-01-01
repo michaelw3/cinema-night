@@ -11,7 +11,7 @@ Lets people use the app without a TMDB key, makes short share links with preview
 5. Worker > Edit code: replace everything with `worker.js`, Deploy.
 6. Put the worker address in `SERVER="..."` in `index.html`.
 
-The tables are created by the code itself.
+The tables are created by the code itself. The same database holds the encrypted backups.
 
 ## Usage page
 

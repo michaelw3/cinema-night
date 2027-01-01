@@ -8,6 +8,9 @@ const PER_DAY = 300;        // per user (device on a network)
 const NETWORK_PER_DAY = 900; // all devices on one network together
 const FLAG_AT = 150;        // shown as unusual on the admin page
 const KEEP_DAYS = 30;
+const BACKUP_MAX = 100000;   // characters per backup
+const BACKUP_COUNT = 1000;   // backups in total
+const BACKUP_DAYS = 365;     // removed if not saved again for this long
 const minutes = new Map();
 let ready = false, cleaned = "";
 
@@ -33,7 +36,8 @@ async function setup(env) {
   if (ready) return;
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS usage (day TEXT, net TEXT, dev TEXT, n INTEGER, PRIMARY KEY (day, net, dev)) WITHOUT ROWID"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS blocked (net TEXT PRIMARY KEY) WITHOUT ROWID")
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS blocked (net TEXT PRIMARY KEY) WITHOUT ROWID"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (id TEXT PRIMARY KEY, data TEXT, day TEXT) WITHOUT ROWID")
   ]);
   ready = true;
 }
@@ -50,7 +54,8 @@ async function count(req, url, env) {
   const mine = rows.find(r => r.dev === dev)?.n || 0, all = rows.reduce((a, r) => a + r.n, 0);
   if (mine >= PER_DAY || all >= NETWORK_PER_DAY) return [429, "Daily limit reached. It resets at midnight UTC."];
   await env.DB.prepare("INSERT INTO usage VALUES (?, ?, ?, 1) ON CONFLICT (day, net, dev) DO UPDATE SET n = n + 1").bind(day, net, dev).run();
-  if (cleaned !== day) { cleaned = day; await env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(today(KEEP_DAYS)).run(); }
+  if (cleaned !== day) { cleaned = day; await env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(today(KEEP_DAYS)).run();
+    await env.DB.prepare("DELETE FROM backups WHERE day < ?").bind(today(BACKUP_DAYS)).run(); }
   return null;
 }
 
@@ -106,6 +111,24 @@ ${blocked.size ? "<h3>Blocked</h3>" + [...blocked].map(n => `<p>${esc(n.slice(0,
     { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+/* Backups arrive already encrypted by the app; the server can't read them.
+   GET reads, POST saves, POST with an empty body deletes. */
+async function backup(req, id, env, text) {
+  if (req.method === "GET") {
+    const row = await env.DB.prepare("SELECT data FROM backups WHERE id = ?").bind(id).first();
+    return row ? text(row.data, 200) : text("No backup for that code", 404);
+  }
+  if (Number(req.headers.get("Content-Length")) > BACKUP_MAX) return text("Backup is too big", 413);
+  const data = await req.text();
+  if (!data) { await env.DB.prepare("DELETE FROM backups WHERE id = ?").bind(id).run(); return text("Deleted", 200); }
+  if (data.length > BACKUP_MAX) return text("Backup is too big", 413);
+  if (!/^[A-Za-z0-9._-]+$/.test(data)) return text("Not a backup", 400);
+  if (!await env.DB.prepare("SELECT 1 FROM backups WHERE id = ?").bind(id).first()
+    && (await env.DB.prepare("SELECT COUNT(*) AS n FROM backups").first()).n >= BACKUP_COUNT) return text("The server has no room for new backups", 507);
+  await env.DB.prepare("INSERT INTO backups VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, day = excluded.day").bind(id, data, today()).run();
+  return text("Saved", 200);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = new URL(APP).origin;
@@ -115,6 +138,12 @@ export default {
     if (missing.length) return text("Server setup is missing: " + missing.join(", "), 500);
     try {
       if (url.pathname === "/admin") return await admin(req, url, env);
+      const b = url.pathname.match(/^\/api\/backup\/([a-f0-9]{64})$/);
+      if (b && (req.method === "GET" || req.method === "POST")) {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        const no = await count(req, url, env);
+        return no ? text(no[1], no[0]) : await backup(req, b[1], env, text);
+      }
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
       /* Search without an own key stays off until the variable OPEN is set to yes. */

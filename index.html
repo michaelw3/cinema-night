@@ -81,7 +81,7 @@ dialog{overscroll-behavior:contain}
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.9.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.10.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -279,7 +279,7 @@ function viewMovie(uid){
  ${d?.director.length?`<p class="g">Director: ${esc(d.director.join(", "))}</p>`:""}
  <p class="g">${d?esc(d.cast.slice(0,3).map(c=>c.name).join(", ")):""}</p></div></div>
  ${m.check||m.missing?`<div class="box"><p class="warn">${m.missing?"This title was not found.":"This may not be the movie you meant."}</p><div class="g2">${m.check?'<button data-ok>It is right</button>':""}<button data-wrong>Find another</button></div></div>`:""}
- ${m.limited?'<div class="box"><p class="warn">Limited info, saved from a shared link.</p><p class="g">Add your free TMDB key and the full details load by themselves.</p><a href="#/settings">Add a key</a></div>':""}
+ ${m.limited?'<div class="box"><p class="warn">Limited info for now.</p><p class="g">The full details load by themselves when you are online.</p></div>':""}
  ${m.watched?`<button class="seen" data-editdate>✓ Watched · ${esc(dayLabel(m.date))} ✎</button>`:""}
  <div class="g3">${act("rate",m.rating?RATINGS[m.rating]:"Rate",!!m.rating)}${act("remind",m.remind?"⏰ Set":"Remind me",!!m.remind)}${d?act("share","Share"):""}</div>
  ${panel?`<div class="box" style="margin:0">${panels[panel]||""}</div>`:""}
@@ -464,18 +464,64 @@ function viewAbout(){
  <p class="g"><b>On your device:</b> your list, ratings, notes, settings, TMDB key and a random device code. There is no account, and the app has no ads or analytics.</p>
  <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and for movie details without a key. To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
  <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
+ <p class="g"><b>Server backup</b> (only if you use it): your list, ratings, notes and reminders, encrypted on your device with your recovery code. We can't read it or recover a lost code. It is removed if not saved again for a year, and you can delete it in Settings.</p>
  <p class="g">To delete your data, clear this site's data in your browser.</p>
  <h2>Credits</h2>
  <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
  <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. The app uses no third-party code libraries.</p>
  <p><a href="#/settings">Back to settings</a></p>`;
 }
+/* Server backup: encrypted here with a key made from the recovery code */
+const CODE="cinemaNight.backup",ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const myCode=()=>{try{return localStorage.getItem(CODE)||""}catch(e){return ""}};
+const cleanCode=v=>String(v).toUpperCase().replace(/[^A-Z0-9]/g,"");
+const showCode=c=>c.match(/.{1,4}/g).join("-");
+const sha=async t=>new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)));
+async function vault(code){return {id:[...await sha("id|"+code)].map(b=>b.toString(16).padStart(2,"0")).join(""),
+ key:await crypto.subtle.importKey("raw",await sha("key|"+code),"AES-GCM",false,["encrypt","decrypt"])}}
+async function server(id,body){
+ const r=await fetch(SERVER+"/api/backup/"+id+"?c="+deviceId(),body===undefined?{}:{method:"POST",body}),t=await r.text();
+ if(!r.ok)throw new Error(t==="Not found"||t.startsWith("Server setup")?"Server backup isn't set up yet.":t.slice(0,120));
+ return t}
+/* Only your own data and the movie's number; details are loaded again on restore */
+const slim=m=>({title:titleOf(m),year:m.year,id:m.d?.id,poster:m.d?.poster,watched:m.watched,date:m.date,rating:m.rating,tags:m.tags,note:m.note,archived:m.archived,remind:m.remind});
+async function backUp(){
+ let code=myCode();if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>ABC[b%32]).join("")}
+ const v=await vault(code),iv=crypto.getRandomValues(new Uint8Array(12));
+ let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,movies:S.movies.map(slim),dismissed:S.dismissed}));
+ data=await pipe(data,new CompressionStream("deflate-raw"));
+ const sealed=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},v.key,data));
+ await server(v.id,b64(iv)+"."+b64(sealed));
+ localStorage.setItem(CODE,code);
+}
+async function restore(code){
+ const v=await vault(code),[iv,sealed]=(await server(v.id)).split(".");
+ const plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},v.key,unb64(sealed)));
+ const data=JSON.parse(new TextDecoder().decode(await pipe(plain,new DecompressionStream("deflate-raw"))));
+ let added=0;
+ for(const x of data.movies.slice().reverse()){
+  const have=S.movies.find(m=>x.id&&m.d?.id===x.id)||S.movies.find(m=>norm(titleOf(m))===norm(x.title)&&String(m.year)===String(x.year));
+  const mine={};for(const k of ["watched","date","rating","tags","note","archived","remind"])if(x[k])mine[k]=x[k];
+  const d=Number.isInteger(x.id)?{id:x.id,title:x.title,year:String(x.year||""),poster:safePath(x.poster),backdrop:"",plot:"",date:"",runtime:0,score:"",genres:[],director:[],cast:[],keywords:[],videos:[],reviews:[],stream:[],rent:[],buy:[],rel:[],at:Date.now()}:null;
+  if(have){for(const k in mine)if(!have[k])have[k]=mine[k];if(!have.d&&d){have.d=d;have.limited=true}}
+  else{S.movies.unshift({uid:"b"+(x.id||added)+"-"+Date.now(),title:String(x.title),year:x.year,...mine,...(d?{d,limited:true}:{})});added++}
+ }
+ Object.assign(S.dismissed,data.dismissed);if(/^[A-Z]{2}$/.test(data.region))S.region=data.region;
+ localStorage.setItem(CODE,code);save();return added;
+}
+function backupBox(){const c=myCode();return !SERVER?"":`<h2>Server backup</h2>
+ <p class="g">Encrypted on this device, so the server can't read it. No warranty: keep your own export too. If you lose the code, the backup can't be opened.</p>
+ ${c?`<p>Your recovery code:<br><b style="font-family:monospace;overflow-wrap:anywhere">${esc(showCode(c))}</b></p>`:""}
+ <div class="g2"><button data-backup ${c?"":'style="grid-column:1/-1"'}>Back up now</button>${c?"<button data-copycode>Copy code</button>":""}</div>
+ <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Recovery code from another device" aria-label="Recovery code" style="margin:8px 0">
+ <div class="${c?"g2":""}"><button data-restore style="width:100%">Restore</button>${c?"<button data-delbackup>Delete from server</button>":""}</div>`}
 function viewSettings(){
  $("#app").innerHTML=`<h1>Settings</h1>
  <h2>TMDB key${OPEN?" (optional)":""}</h2><p class="g">${OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device."}</p>${keyForm()}
  <h2>Country for streaming</h2><input id="region" maxlength="2" value="${esc(S.region)}" aria-label="Two letter country code">
  <div class="g2"><button data-refresh style="grid-column:1/-1">Refresh all movie data</button></div>
- <h2>Backup</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
+ ${backupBox()}
+ <h2>Backup file</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" hidden></label></div>
  <p><a href="#/about">About, terms and privacy</a></p>
  <footer><img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">Cinema Night ${VERSION}. Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
@@ -536,6 +582,18 @@ document.addEventListener("click",async e=>{
   if(route()[0]==="list")redraw();else location.hash="#/list";
   await sync();if(changed)await refreshAll()}
  else if("refresh" in x){await refreshAll()}
+ else if("backup" in x||"restore" in x||"delbackup" in x){
+  const code=cleanCode($("#code")?.value||"");
+  if("restore" in x&&code.length!==20){status("Enter the 20 character recovery code.");return}
+  if("delbackup" in x&&!confirm("Delete the backup from the server?"))return;
+  b.disabled=true;status("Working…");
+  try{let msg="Backed up. Keep your recovery code somewhere safe.";
+   if("backup" in x)await backUp();
+   else if("restore" in x){const n=await restore(code);msg=`Restored. ${n} movie${n===1?"":"s"} added.`}
+   else{await server((await vault(myCode())).id,"");localStorage.removeItem(CODE);msg="Server backup deleted."}
+   redraw();status(msg);if("restore" in x){await sync();status(msg)}
+  }catch(err){b.disabled=false;status(err.name==="OperationError"?"That code can't open the backup.":err.message==="Failed to fetch"?"Could not reach the server.":err.message)}}
+ else if("copycode" in x){try{await navigator.clipboard.writeText(showCode(myCode()));status("Code copied.")}catch(err){status("Press and hold the code to copy it.")}}
  else if("export" in x){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,key:"",cand:{}},null,1)],{type:"application/json"}));a.download="cinema-night-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 });
 async function refreshAll(){
