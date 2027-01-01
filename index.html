@@ -87,19 +87,29 @@ b svg.tag{margin-left:0;margin-inline-start:6px}.seen{text-align:start}
 [dir=rtl] input:placeholder-shown{direction:rtl}
 details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0;padding-inline-start:20px}details.box li{margin:4px 0}
 .wide{display:flex;width:100%;margin:8px 0}nav a{font-size:13px}#app .mini .row button{height:36px}#app form.bar button{flex:none}#choose{max-height:80vh}
+#menubtn{display:none;position:absolute;top:10px;inset-inline-start:14px;width:40px;height:40px;padding:0;font-size:20px;z-index:2}
+body.hasmenu #menubtn{display:inline-flex}body.hasmenu #app h1{padding-inline-start:50px;min-height:40px;display:flex;align-items:center}
+dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-width:88vw;height:100%;max-height:100%;border:0;border-radius:0;border-inline-end:1px solid #333;padding:0;background:#1e1e24;overflow:hidden;flex-direction:column}
+[dir=rtl] dialog.side{inset:0 0 0 auto}dialog.side[open]{display:flex;animation:sin .22s ease-out}[dir=rtl] dialog.side[open]{animation-name:sinr}
+@keyframes sin{from{transform:translateX(-100%)}}@keyframes sinr{from{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){dialog.side[open]{animation:none}}
+.dhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #333}.dhead h2,.dhead div{flex:1;margin:0;font-size:17px}.dhead small{display:block;color:#aaa;font-size:12px}.dhead img{width:36px;height:36px;border-radius:8px}.dhead button{width:40px;height:40px;padding:0;flex:none}[dir=rtl] .dhead [data-menu] span{display:inline-block;transform:scaleX(-1)}
+.dbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 14px 24px}.dbody h2{font-size:14px;color:#aaa;margin:18px 0 6px}
+.mlist{list-style:none;margin:0;padding:8px 0}.mlist a.btn,.mlist button{width:100%;height:52px;justify-content:flex-start;gap:14px;border:0;background:none;font-size:15px}.mlist span{width:24px;text-align:center}
+#dstatus{margin:0;padding:8px 14px;background:#0c447c;font-size:13px}#dstatus:empty{display:none}
 </style>
 </head>
 <body>
 <main><div id="status" aria-live="polite"></div><div id="app"></div></main>
 <dialog id="peek"></dialog><dialog id="choose"></dialog><dialog id="lists"></dialog><div id="selbar" hidden></div>
-<nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/nights">Nights</a><a href="#/archive">Archive</a><a href="#/settings">Settings</a></nav>
+<nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/nights">Nights</a><a href="#/archive">Archive</a></nav>
+<button type="button" id="menubtn" data-menu="menu" aria-label="Menu">☰</button><dialog id="drawer" class="side"></dialog>
 <script>
 "use strict";
 /* Sharing server address (see server/README.md). Empty = off. */
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.18.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.19.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -129,7 +139,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Set reminder":"קביעת תזכורת","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -181,14 +191,51 @@ const gNames=genres=>genres.map(g=>t(g.name)).join(", ");
 const plotOf=d=>LANG==="he"&&d.he?.plot||d.plot;
 const nameOf=d=>LANG==="he"&&d.he?.title||d.title;
 let storageOk=true,S;
+/* Inside the Android app (see android-app/). Links shared from it point at the website. */
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+const HOME=()=>NATIVE?"https://michaelw3.github.io/cinema-night/":location.href.split("#")[0];
+const plugin=name=>window.Capacitor.Plugins[name];
+/* Reminders are notifications in the app: what the phone has scheduled follows the movie list */
+let reminded="",reminding=Promise.resolve(),remindTimer;
+const noteId=uid=>[...uid].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7)&0x7fffffff;
+function syncReminders(ask){
+ if(!NATIVE)return reminding;
+ const due=S.movies.filter(m=>m.remind&&!m.archived&&new Date(m.remind)>new Date()),key=JSON.stringify(due.map(m=>[m.uid,m.remind,titleOf(m)]));
+ if(key===reminded&&!ask)return reminding;
+ reminded=key;
+ return reminding=reminding.then(async()=>{const N=plugin("LocalNotifications"),old=(await N.getPending()).notifications;
+  if(old.length)await N.cancel({notifications:old.map(x=>({id:x.id}))});
+  if(!due.length||(await N.requestPermissions()).display!=="granted")return;
+  /* Only setting a reminder may open Android's alarm permission screen */
+  const exact=ask||(await N.checkExactNotificationSetting()).exact_alarm==="granted";
+  await N.schedule({notifications:due.map(m=>({id:noteId(m.uid),title:t("Watch: ")+titleOf(m),body:t("Reminder from Cinema Night"),schedule:{at:new Date(m.remind),allowWhileIdle:true},isExactNotification:exact,extra:{uid:m.uid}}))})
+ }).catch(()=>{reminded=""})
+}
+function nativeSetup(){
+ if(!NATIVE)return;
+ const share=async d=>{try{await plugin("Share").share({title:d.title,text:d.text,url:d.url})}catch(e){if(/cancel/i.test(e.message))throw new DOMException(e.message,"AbortError");throw e}};
+ Object.defineProperty(navigator,"share",{value:share,configurable:true});Object.defineProperty(navigator,"canShare",{value:()=>false,configurable:true});
+ plugin("LocalNotifications").addListener("localNotificationActionPerformed",e=>{const uid=e.notification.extra?.uid;if(uid)location.hash="#/m/"+uid});
+ plugin("App").addListener("backButton",()=>{const d=document.querySelector("dialog[open]");
+  if(d){if(d.id==="drawer"&&drawer!=="menu")openDrawer("menu");else d.close()}
+  else if(route()[0]!=="list")history.length>1?history.back():location.hash="#/list";
+  else plugin("App").exitApp()});
+ syncReminders();
+}
+async function exportBackup(){
+ const json=JSON.stringify({...S,key:"",cand:{}},null,1),name="cinema-night-backup.json";
+ if(NATIVE){try{const {uri}=await plugin("Filesystem").writeFile({path:name,data:json,directory:"CACHE",encoding:"utf8"});await plugin("Share").share({title:name,files:[uri]})}catch(e){if(!/cancel/i.test(e.message))status("Could not share from this browser.")}return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([json],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
  /* New visitors start with an empty list; saved lists are never touched here */
  if(!S)S={key:"",region:"IL",movies:[],dismissed:{},cand:{}}}
-function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
+function save(){if(NATIVE){clearTimeout(remindTimer);remindTimer=setTimeout(syncReminders,600)}
+ try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safePath=p=>typeof p==="string"&&/^\/[\w.-]+$/.test(p)?p:"";
-const status=msg=>{$("#status").textContent=msg?t(msg):""};
+const status=msg=>{for(const id of ["#status","#dstatus"]){const el=$(id);if(el)el.textContent=msg?t(msg):""}};
 const initials=t=>esc(String(t).split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase());
 const poster=(path,title)=>safePath(path)?`<img class="poster" loading="lazy" alt="" src="${IMG}w185${safePath(path)}">`:`<div class="poster">${initials(title)}</div>`;
 
@@ -272,11 +319,11 @@ const picked=()=>S.regionSet??S.region!=="IL";
 function countryPicker(){const all=COUNTRIES.map(c=>[c,countryName(c)]).sort((a,b)=>a[1].localeCompare(b[1],LANG));
  if(!COUNTRIES.includes(S.region))all.unshift([S.region,S.region]);
  return `<select id="country" aria-label="${t("Country for streaming")}" style="width:100%"><option value="">${t("Automatic")}${picked()?"":" ("+esc(countryName(S.region))+")"}</option>${all.map(([c,n])=>`<option value="${esc(c)}" ${picked()&&c===S.region?"selected":""}>${esc(n)}</option>`).join("")}</select>`}
-async function setRegion(c){if(c===S.region)return;S.region=c;S.cand={};save();if(route()[0]==="settings")redraw();if(S.movies.some(m=>m.d))await refreshAll()}
+async function setRegion(c){if(c===S.region)return;S.region=c;S.cand={};save();paintDrawer();if(S.movies.some(m=>m.d))await refreshAll()}
 /* The server reads the country from the connection; nothing is stored */
 async function detectCountry(){
  if(!SERVER||picked())return;
- try{const r=await fetch(SERVER+"/api/country"),c=r.ok?(await r.text()).trim():"";if(COUNTRIES.includes(c)&&!picked()){await setRegion(c);if(route()[0]==="settings")redraw()}}catch(e){}
+ try{const r=await fetch(SERVER+"/api/country"),c=r.ok?(await r.text()).trim():"";if(COUNTRIES.includes(c)&&!picked()){await setRegion(c);paintDrawer()}}catch(e){}
 }
 function keyForm(){return `<ol class="g" style="padding-inline-start:18px">
  <li><a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">${t("Create a free TMDB account")}</a>${t(" and confirm your email.")}</li>
@@ -304,7 +351,7 @@ async function shareMovies(uids,name){
  const movies=uids.map(find).filter(m=>m?.d?.id);
  if(!movies.length){status("No loaded movies to share.");return}
  if(movies.length>50){status("You can share up to 50 movies at once.");return}
- const url=location.href.split("#")[0]+"#/l/"+await encodeShare({n:name,m:movies.map(m=>[m.d.id,m.d.title,m.d.year,m.d.poster])}),text=`${name||t("Movies")} (${count(movies.length)})`;
+ const url=HOME()+"#/l/"+await encodeShare({n:name,m:movies.map(m=>[m.d.id,m.d.title,m.d.year,m.d.poster])}),text=`${name||t("Movies")} (${count(movies.length)})`;
  try{if(navigator.share)await navigator.share({title:text,text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
  catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e){status("Could not share from this browser.")}}
 }
@@ -467,8 +514,8 @@ function viewMovie(uid){
  const act=(k,label,on)=>`<button data-panel="${k}" class="${on||panel===k?"on":""}" aria-expanded="${panel===k}">${label}</button>`;
  const panels={
   remind:`<input type="datetime-local" id="when" aria-label="${t("Reminder date and time")}" value="${esc(m.remind||(()=>{const t=new Date(Date.now()+864e5);t.setHours(20,0,0,0);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16)})())}">
-   <div class="${m.remind?"g2":""}" style="margin-top:8px"><button data-remind style="width:100%">${t("Add to calendar")}</button>${m.remind?`<button data-unremind>${t("Clear")}</button>`:""}</div>
-   ${m.remind?`<p class="g">${t("Set for {d}. Clearing it here does not remove the calendar event.",{d:when(m.remind)})}</p>`:""}`,
+   <div class="${m.remind?"g2":""}" style="margin-top:8px"><button data-remind style="width:100%">${t(NATIVE?"Set reminder":"Add to calendar")}</button>${m.remind?`<button data-unremind>${t("Clear")}</button>`:""}</div>
+   ${m.remind?`<p class="g">${t(NATIVE?"Reminder set for {d}.":"Set for {d}. Clearing it here does not remove the calendar event.",{d:when(m.remind)})}</p>`:""}`,
   rate:`<div class="g4">${Object.entries(RATINGS).map(([k,v])=>`<button data-rate="${k}" class="${m.rating===k?"on":""}" aria-pressed="${m.rating===k}">${t(v)}</button>`).join("")}</div>
    <p class="g">${t("What worked? Once: liked. Twice: disliked.")}</p>
    <div class="g4">${TAGS.map(g=>{const v=m.tags?.[g]||0;return `<button data-tag="${g}" class="${["","on","no"][v]}" aria-label="${t(g)}${v?": "+t(v===1?"liked":"disliked"):""}">${t(g)}</button>`}).join("")}</div>
@@ -532,7 +579,7 @@ async function prepareShare(m){
    c:d.cast.slice(0,5).map(c=>[c.name,c.as]),v:d.videos.map(v=>v.key),st:d.stream.slice(0,6),rn:d.rent.slice(0,6),rg:S.region,on:new Date(d.at||Date.now()).toISOString().slice(0,10)};
   if($("#incr")?.checked&&m.rating)o.r=m.rating;
   const msg=$("#msg")?.value.trim();if(msg)o.m=msg;
-  return location.href.split("#")[0]+"#/s/"+await encodeShare(o);
+  return HOME()+"#/s/"+await encodeShare(o);
  };
 }
 async function share(m){
@@ -669,7 +716,7 @@ async function nightAct(what,arg,button){
   return}
  const n=night;if(!n)return;
  if(what==="choose"){chooser();return}
- if(what==="invite"){const url=location.href.split("#")[0]+"#/n/"+n.id,text=[n.title,nightDate(n.when)].filter(Boolean).join(" · ");
+ if(what==="invite"){const url=HOME()+"#/n/"+n.id,text=[n.title,nightDate(n.when)].filter(Boolean).join(" · ");
   try{if(navigator.share)await navigator.share({title:n.title,text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
   catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e){status("Could not share from this browser.")}}
   return}
@@ -857,22 +904,22 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 ["start","Getting started",["No account or key is needed.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
 ["start","Put it on your home screen",["In Chrome: menu ⋮ → <b>Add to home screen</b> → Install.","The installed app may start empty. Export a backup first, then import it there."]],
 ["movies","Finding movies",["The search box filters your own list. With <b>+ TMDB</b> on, it searches all movies.","Filter by All, To watch, Watched, or by genre.","With <b>+ TMDB</b> on, pick a genre, a year or a decade to browse popular movies, with or without a title.","Tap a search result to preview it before adding."]],
-["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar.","<b>For you</b> suggests movies from what you watched and rated."]],
+["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar. In the Android app it sends a notification.","<b>For you</b> suggests movies from what you watched and rated."]],
 ["movies","Archive and delete",["<b>Archive</b> hides a movie and keeps it. <b>Delete</b> removes it with its rating and notes."]],
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
-["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>Settings → Share this app</b> sends a friend an empty app."]],
-["backup","Backup",["Your data stays in this browser.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
+["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>☰ → Share this app</b> sends a friend an empty app."]],
+["backup","Backup",["Your data stays in this browser. Backup is under <b>☰ → Backup</b>.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
 ["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","The chosen movie is added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to take it."]],
 ["problems","Something is wrong?",["<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
 ["start","איך מתחילים",["לא צריך חשבון או מפתח.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
 ["start","הוספה למסך הבית",["ב-Chrome: תפריט ⋮ ← <b>הוספה למסך הבית</b> ← התקנה.","האפליקציה המותקנת עשויה להתחיל ריקה. ייצאו קודם גיבוי וייבאו אותו שם."]],
 ["movies","חיפוש סרטים",["תיבת החיפוש מסננת את הרשימה שלכם. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים.","אפשר לסנן לפי הכול, לצפייה, נצפו או ז'אנר.","כש-<b>+ TMDB</b> דולק, בחרו ז'אנר, שנה או עשור כדי לדפדף בסרטים פופולריים, עם או בלי שם.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
-["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google.","<b>בשבילך</b> ממליץ על סרטים לפי מה שצפיתם ודירגתם."]],
+["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google. באפליקציית Android היא שולחת התראה.","<b>בשבילך</b> ממליץ על סרטים לפי מה שצפיתם ודירגתם."]],
 ["movies","ארכיון ומחיקה",["<b>ארכיון</b> מסתיר סרט ושומר אותו. <b>מחיקה</b> מסירה אותו עם הדירוג וההערות."]],
 ["lists","רשימות",["לחצו לחיצה ארוכה על סרט, או על <b>בחירה</b>, ואז <b>הוספה לרשימה</b>.","סרט יכול להיות בכמה רשימות.","בחרו רשימה כדי לשתף, לשנות שם או למחוק. מחיקת רשימה לא מוחקת את הסרטים."]],
-["share","שיתוף",["בעמוד סרט לחצו <b>שיתוף</b> כדי לשלוח אותו, עם הדירוג והודעה אם תרצו.","אפשר לשתף רשימה שלמה או סרטים נבחרים (עד 50). הדירוגים וההערות לא נשלחים.","החבר רואה תצוגה מקדימה ובוחר <b>הוספת הכול</b> או <b>הוספת הנבחרים</b>.","<b>הגדרות ← שיתוף האפליקציה</b> שולח לחבר אפליקציה ריקה."]],
-["backup","גיבוי",["המידע נשמר בדפדפן הזה.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. שמרו את קוד השחזור: בלעדיו לא ניתן לפתוח את הגיבוי."]],
+["share","שיתוף",["בעמוד סרט לחצו <b>שיתוף</b> כדי לשלוח אותו, עם הדירוג והודעה אם תרצו.","אפשר לשתף רשימה שלמה או סרטים נבחרים (עד 50). הדירוגים וההערות לא נשלחים.","החבר רואה תצוגה מקדימה ובוחר <b>הוספת הכול</b> או <b>הוספת הנבחרים</b>.","<b>☰ ← שיתוף האפליקציה</b> שולח לחבר אפליקציה ריקה."]],
+["backup","גיבוי",["המידע נשמר בדפדפן הזה. הגיבוי נמצא ב-<b>☰ ← גיבוי</b>.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. שמרו את קוד השחזור: בלעדיו לא ניתן לפתוח את הגיבוי."]],
 ["nights","מפגשי סרט",["פתחו את <b>מפגשים</b>, צרו מפגש ולחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם.","כל אחד מציע עד 2 סרטים ומצביע לכל מה שירצה לראות. המארח לוחץ <b>בחירה בסרט</b>, וכך גם מכריעים תיקו.","הסרט שנבחר נוסף לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו."]],
 ["problems","משהו לא תקין?",["<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
 let helpTab="start";
@@ -942,32 +989,53 @@ async function showUsage(){
  try{const r=await fetch(SERVER+"/api/usage?c="+deviceId());if(!r.ok)return;const u=await r.json(),el=$("#usage");
   if(el)el.innerHTML=`<h2>${t("Your server use today")}</h2><progress max="${Number(u.limit)}" value="${Number(u.used)}" style="width:100%"></progress><p class="g">${t("{u} of {l} requests. Resets at midnight UTC.",{u:Number(u.used),l:Number(u.limit)})}</p><p class="g">${t("Counts movie nights, server backup and searches and movie details without your own key. Lookups with your own key go straight to TMDB.")}</p>`}catch(e){}
 }
-function viewSettings(){
- $("#app").innerHTML=`<h1>${t("Settings")}</h1>
- <h2>Language · שפה</h2><div class="g2">${[["en","English"],["he","עברית"]].map(x=>`<button data-lang="${x[0]}" class="${LANG===x[0]?"on":""}" aria-pressed="${LANG===x[0]}">${x[1]}</button>`).join("")}</div>
- <div class="g2"><a class="btn" href="#/help" style="grid-column:1/-1">${t("Help")}</a></div>
- <h2>${t("TMDB key")}${OPEN?t(" (optional)"):""}</h2><p class="g">${t(OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device.")}</p>${keyForm()}
+/* Settings live in a drawer: a menu, with Settings and Backup as its inner pages */
+let drawer="";
+const settingsHtml=()=>`<h2>Language · שפה</h2><div class="g2">${[["en","English"],["he","עברית"]].map(x=>`<button data-lang="${x[0]}" class="${LANG===x[0]?"on":""}" aria-pressed="${LANG===x[0]}">${x[1]}</button>`).join("")}</div>
  <h2>${t("Country for streaming")}</h2>${countryPicker()}
- <div class="g2"><button data-refresh style="grid-column:1/-1">${t("Refresh all movie data")}</button></div>
- <h2>${t("Share this app")}</h2>
- <div class="g2"><button data-shareapp style="grid-column:1/-1">${t("Send Cinema Night to a friend")}</button></div>
- ${backupBox()}
- <div id="usage"></div>
+ <h2>${t("TMDB key")}${OPEN?t(" (optional)"):""}</h2><p class="g">${t(OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device.")}</p>${keyForm()}
+ <h2>${t("Movie data")}</h2><div class="g2"><button data-refresh style="grid-column:1/-1">${t("Refresh all movie data")}</button></div>
+ <div id="usage"></div>`;
+const backupHtml=()=>`${backupBox()}
  <h2>${t("Backup file")}</h2><p class="g">${t("Your ratings and notes live only in this browser. Export now and then.")}</p><p class="g" id="persist"></p>
- <div class="g2"><button data-export>${t("Export backup")}</button><label class="btn">${t("Import backup")}<input type="file" id="imp" accept=".json" hidden></label></div>
- ${SERVER&&adminOn()?`<div class="g2"><a class="btn" style="grid-column:1/-1" target="_blank" rel="noopener" href="${SERVER}/admin">${t("Usage and admin")}</a></div>`:""}
- <p><a href="#/about">${t("About, terms and privacy")}</a></p>
+ <div class="g2"><button data-export>${t("Export backup")}</button><label class="btn">${t("Import backup")}<input type="file" id="imp" accept=".json" hidden></label></div>`;
+const menuHtml=()=>`<ul class="mlist">
+ <li><button data-menu="settings"><span>⚙️</span>${t("Settings")}</button></li>
+ <li><button data-menu="backup"><span>💾</span>${t("Backup")}</button></li>
+ <li><button data-shareapp><span>📤</span>${t("Share this app")}</button></li>
+ <li><a class="btn" href="#/help"><span>❓</span>${t("Help")}</a></li>
+ <li><a class="btn" href="#/about"><span>ℹ️</span>${t("About, terms and privacy")}</a></li>
+ ${SERVER&&adminOn()?`<li><a class="btn" target="_blank" rel="noopener" href="${SERVER}/admin"><span>📊</span>${t("Usage and admin")}</a></li>`:""}
+ </ul>
  <footer><img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg"><span data-version>Cinema Night ${VERSION}.</span> Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
- if(SERVER)showUsage();
- navigator.storage?.persisted?.().then(p=>{const el=$("#persist");if(el)el.textContent=t(p?"The browser will not clear this data automatically.":"The browser may clear this data if the phone runs low on space.")});
+function paintDrawer(){
+ const d=$("#drawer");if(!d.open)return;
+ const top=d.querySelector(".dbody")?.scrollTop||0,menu=drawer==="menu",close=`<button data-shut aria-label="${t("Close")}">✕</button>`;
+ d.innerHTML=(menu?`<div class="dhead"><img alt="" src="icon-192.png?v=2"><div><b>Cinema Night</b><small>${count(S.movies.length)}</small></div>${close}</div>`
+  :`<div class="dhead"><button data-menu="menu" aria-label="${t("Back")}"><span>‹</span></button><h2>${t(drawer==="backup"?"Backup":"Settings")}</h2>${close}</div>`)
+  +`<div class="dbody">${menu?menuHtml():drawer==="backup"?backupHtml():settingsHtml()}</div><p id="dstatus" aria-live="polite"></p>`;
+ d.querySelector(".dbody").scrollTop=top;
+ if(drawer==="settings"&&SERVER)showUsage();
+ if(drawer==="backup")navigator.storage?.persisted?.().then(p=>{const el=$("#persist");if(el)el.textContent=t(p?"The browser will not clear this data automatically.":"The browser may clear this data if the phone runs low on space.")});
 }
+function openDrawer(page){const d=$("#drawer");if(drawer!==page){const b=d.querySelector(".dbody");if(b)b.scrollTop=0}drawer=page;status("");if(!d.open)d.showModal();paintDrawer();const b=d.querySelector(".dbody");if(b)b.scrollTop=0}
+const closeDrawer=()=>{$("#drawer").close();status("")};
+/* A tap outside, or a swipe toward the edge, closes it */
+$("#drawer").addEventListener("click",e=>{if(e.target===e.currentTarget||e.target.closest("[data-shut]")||e.target.closest("a[href^='#']"))closeDrawer()});
+let swipe=null;
+$("#drawer").addEventListener("touchstart",e=>{swipe=e.target.closest("input,select")?null:[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+$("#drawer").addEventListener("touchend",e=>{if(!swipe)return;const dx=(e.changedTouches[0].clientX-swipe[0])*(LANG==="he"?-1:1),dy=e.changedTouches[0].clientY-swipe[1];swipe=null;if(dx<-70&&Math.abs(dy)<60)closeDrawer()});
 let armed=null;
 function render(){
  const [v,id]=route();armed=null;
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,about:viewAbout,help:viewHelp,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id),nights:viewNights,n:()=>viewNight(id)}[v]||viewList)();
+ /* Links to Settings open the drawer over the list */
+ if(v==="settings"){history.replaceState(null,"","#/list");render();openDrawer("settings");return}
+ document.body.classList.toggle("hasmenu",["list","foryou","nights","archive"].includes(v));
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,about:viewAbout,help:viewHelp,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id),nights:viewNights,n:()=>viewNight(id)}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
  if(v!=="list")sel=null;selBar();
+ paintDrawer();
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+(v==="n"?"nights":v)));
 }
 const current=()=>find(route()[1]);
@@ -996,11 +1064,16 @@ document.addEventListener("click",async e=>{
   const o=e.target.closest("[data-open]");if(o)location.hash="#/m/"+o.dataset.open;return}
  const x=b.dataset,m=current();
  if(b.closest("[data-nform]"))return;
+ if("menu" in x){openDrawer(x.menu);return}
  if("night" in x){await nightAct(x.night,x.arg,b);return}
  if("mode" in x){clearTimeout(timer);addMode=!addMode;redraw();if(!query)$("#q").focus()}
  else if("close" in x){$("#peek").close()}
  else if("watch" in x){if(m.watched){m.prev={date:m.date,rating:m.rating};m.watched=false;m.date="";m.rating=""}else{markWatched(m);m.rating=m.prev?.rating||""}save();redraw()}
- else if("remind" in x){const v=$("#when").value;if(!v||new Date(v)<new Date()){status("Pick a time in the future.");return}m.remind=v;save();window.open(calendarUrl(m),"_blank","noopener");status("Save the event in your calendar.");setTimeout(()=>status(""),5000);redraw()}
+ else if("remind" in x){const v=$("#when").value;if(!v||new Date(v)<new Date()){status("Pick a time in the future.");return}
+  if(NATIVE){if((await plugin("LocalNotifications").requestPermissions()).display!=="granted"){status("Allow notifications for Cinema Night in your phone settings.");return}
+   m.remind=v;save();await syncReminders(true);status("Reminder set.")}
+  else{m.remind=v;save();window.open(calendarUrl(m),"_blank","noopener");status("Save the event in your calendar.")}
+  setTimeout(()=>status(""),5000);redraw()}
  else if("unremind" in x){delete m.remind;save();redraw()}
  else if("panel" in x){panel=panel===x.panel?"":x.panel;redraw()}
  else if("editdate" in x){$("#datedlg").showModal()}
@@ -1052,7 +1125,7 @@ document.addEventListener("click",async e=>{
   S.movies.forEach(z=>{if(z.lists)z.lists=z.lists.filter(n=>n!==list)});S.lists=allLists().filter(n=>n!==list);list="";sel=null;save();redraw()}
  else if("addall" in x){addIncoming(incoming.movies)}
  else if("addpicked" in x){const chosen=[...document.querySelectorAll(".pick input:checked")].map(c=>incoming.movies[c.dataset.i]);if(!chosen.length){status("Tick at least one movie.");return}addIncoming(chosen)}
- else if("shareapp" in x){const url=location.href.split("#")[0],text=t("Cinema Night: a movie list app");
+ else if("shareapp" in x){const url=HOME(),text=t("Cinema Night: a movie list app");
   try{if(navigator.share)await navigator.share({title:"Cinema Night",text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
   catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e2){status("Could not share from this browser.")}}}
  else if("backup" in x||"restore" in x||"delbackup" in x){
@@ -1067,7 +1140,7 @@ document.addEventListener("click",async e=>{
    redraw();status(msg);if("restore" in x){await sync();status(msg)}
   }catch(err){b.disabled=false;status(err.name==="OperationError"?"That code can't open the backup.":err.message==="Failed to fetch"?"Could not reach the server.":err.message)}}
  else if("copycode" in x){try{await navigator.clipboard.writeText(showCode(myCode()));status("Code copied.")}catch(err){status("Press and hold the code to copy it.")}}
- else if("export" in x){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,key:"",cand:{}},null,1)],{type:"application/json"}));a.download="cinema-night-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ else if("export" in x){await exportBackup()}
 });
 async function refreshAll(){
  if(!canLookup()){status("Add your TMDB key first.");return}
@@ -1096,9 +1169,9 @@ document.addEventListener("change",async e=>{
  }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.open)location.hash="#/m/"+e.target.dataset.open});
-addEventListener("hashchange",()=>{$("#peek").close();$("#lists").close();$("#choose").close();clearTimeout(nightTimer);night=null;panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
+addEventListener("hashchange",()=>{closeDrawer();$("#peek").close();$("#lists").close();$("#choose").close();clearTimeout(nightTimer);night=null;panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
 
-load();setLang();render();
+load();setLang();render();nativeSetup();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");
 refreshOld().then(sync).then(fillHebrew).then(detectCountry);
 </script>

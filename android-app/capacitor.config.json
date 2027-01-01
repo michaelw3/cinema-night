@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.michaelw3.cinemanight",
+  "appName": "Cinema Night",
+  "webDir": "www",
+  "backgroundColor": "#16161a",
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

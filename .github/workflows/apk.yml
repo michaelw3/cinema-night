@@ -1,0 +1,44 @@
+# Builds the Android app. Runs only when started by hand: Actions > Android APK > Run workflow.
+name: Android APK
+on: workflow_dispatch
+permissions:
+  contents: write # to publish the APK under Releases
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$KEYSTORE_PASSWORD" || { echo "::error::Add the ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (see android-app/README.md)"; exit 1; }
+          printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/cinema.keystore"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install --no-audit --no-fund
+      - run: python3 -m pip install --quiet pillow
+      - run: python3 prepare.py web && npx cap add android && python3 prepare.py android && npx cap sync android
+      - name: Build
+        working-directory: android-app/android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/cinema.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Publish under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(python3 prepare.py version)
+          cp android/app/build/outputs/apk/release/app-release.apk "cinema-night-$v.apk"
+          gh release view "android-v$v" >/dev/null 2>&1 || gh release create "android-v$v" --target "$GITHUB_SHA" --title "Cinema Night $v for Android" --notes "Download the .apk on your phone and open it."
+          gh release upload "android-v$v" "cinema-night-$v.apk" --clobber

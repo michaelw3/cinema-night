@@ -9,11 +9,12 @@ Movie watchlist for the phone: search, details, trailers, watched and ratings, s
 Your data (and your own TMDB key, if you add one) stays in the browser. Never commit a key. Export a backup from Settings now and then.
 
 ## Publishing
-GitHub Pages, deployed from the `main` branch root. No custom workflows and no APK builds.
+GitHub Pages, deployed from the `main` branch root. The Android APK is built only by hand (see `android-app/README.md`), never on a push.
 
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
 - 0.16.0 (minor): movie nights with invite link, suggestions, votes, bring list and chat.

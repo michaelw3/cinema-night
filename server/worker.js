@@ -3,6 +3,7 @@
    D1 database bound as DB. Never write a key in this file.
    Cloudflare deploys this file from GitHub (see wrangler.jsonc). */
 const APP = "https://michaelw3.github.io/cinema-night/";
+const ANDROID = "https://localhost"; // where pages inside the Android app come from
 const APPEND = "credits,videos,reviews,keywords,recommendations,similar,watch/providers,translations";
 const PER_MINUTE = 90;      // per network
 const PER_DAY = 300;        // per user (device on a network)
@@ -281,7 +282,8 @@ async function night(req, url, id, env, text) {
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), origin = new URL(APP).origin;
+    const url = new URL(req.url), web = new URL(APP).origin;
+    const origin = req.headers.get("Origin") === ANDROID ? ANDROID : web; // the only two callers allowed
     const cors = { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
     const text = (msg, status) => new Response(msg, { status, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
     const missing = ["TMDB_KEY", "ADMIN_KEY", "DB"].filter(k => !env[k]);
