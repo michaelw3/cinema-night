@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.13.2 (patch): shared app links show the Cinema Night name and icon in chats.
 - 0.13.1 (patch): fixed opening a shared link erasing your own list. An empty list no longer overwrites a server backup.
 - 0.13.0 (minor): Hebrew with right-to-left layout, Help page. Server: paste the new worker.js for Hebrew movie text without a key.
 - 0.12.0 (minor): lists, multi-select, sharing several movies.

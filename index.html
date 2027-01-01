@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cinema Night</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cinema Night">
+<meta property="og:description" content="A movie list app: what to watch, what you watched, and lists to share.">
+<meta property="og:image" content="https://michaelw3.github.io/cinema-night/icon-512.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
@@ -92,7 +96,7 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.13.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.13.2",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
