@@ -35,6 +35,9 @@ Proposed extras (not requested):
 - Voting: yes to any you would watch; most votes wins, host breaks ties
 - Details: date, time, place, coming / not coming
 - After: winner is added to each member's list; ratings stay private
+- Host settings: suggestions per member (default 2) and votes per member (default: no limit)
+- Small chat room for each night
+- "Who brings what" list, if needed
 
 ## Sharing
 - Small server (for example Cloudflare Workers, free tier): short links, WhatsApp link preview, full data for friends without a key. The TMDB key is stored on the server, with limits on use.
