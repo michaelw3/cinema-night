@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.7.2 (patch): new app icon.
 - 0.7.1 (patch): "Added" opens the movie; the page no longer scrolls behind a popup.
 - 0.7.0 (minor): support for the sharing server in `server/` (off until its address is set).
 - 0.6.3 (patch): search results already in your list open the movie.
