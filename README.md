@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. No custom workflows and no A
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.6.2 (patch): marking watched fills today's date; tap the Watched line to change it.
 - 0.6.1 (patch): movie header appears gradually while scrolling.
 - 0.6.0 (minor): quick view for movies not yet added, calendar reminders, watched tag and thumbnail in the movie header; fixed search text being cleared by the TMDB toggle.
 - 0.5.0 (minor): category filter, slimmer main screen, fixed movie header, compact actions, delete confirmation, aligned controls.
