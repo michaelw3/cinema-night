@@ -81,7 +81,7 @@ dialog{overscroll-behavior:contain}
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.10.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.11.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
@@ -89,7 +89,7 @@ const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
  if(!S)S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
-  if(/^#\/[st]\//.test(location.hash)){S.movies=[];save()}}
+  if(/^#\/([st]\/|hello)/.test(location.hash)){S.movies=[];save()}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -520,6 +520,8 @@ function viewSettings(){
  <h2>TMDB key${OPEN?" (optional)":""}</h2><p class="g">${OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device."}</p>${keyForm()}
  <h2>Country for streaming</h2><input id="region" maxlength="2" value="${esc(S.region)}" aria-label="Two letter country code">
  <div class="g2"><button data-refresh style="grid-column:1/-1">Refresh all movie data</button></div>
+ <h2>Share this app</h2>
+ <div class="g2"><button data-shareapp style="grid-column:1/-1">Send Cinema Night to a friend</button></div>
  ${backupBox()}
  <h2>Backup file</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" hidden></label></div>
@@ -582,6 +584,9 @@ document.addEventListener("click",async e=>{
   if(route()[0]==="list")redraw();else location.hash="#/list";
   await sync();if(changed)await refreshAll()}
  else if("refresh" in x){await refreshAll()}
+ else if("shareapp" in x){const url=location.href.split("#")[0]+"#/hello",text="Cinema Night: a movie list app";
+  try{if(navigator.share)await navigator.share({title:"Cinema Night",text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
+  catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e2){status("Could not share from this browser.")}}}
  else if("backup" in x||"restore" in x||"delbackup" in x){
   const code=cleanCode($("#code")?.value||"");
   if("restore" in x&&code.length!==20){status("Enter the 20 character recovery code.");return}
