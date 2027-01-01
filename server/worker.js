@@ -1,6 +1,7 @@
 /* Cinema Night server (Cloudflare Worker, single file).
    Secrets: TMDB_KEY and ADMIN_KEY (password for /admin, make it long).
-   D1 database bound as DB. Never write a key in this file. */
+   D1 database bound as DB. Never write a key in this file.
+   Cloudflare deploys this file from GitHub (see wrangler.jsonc). */
 const APP = "https://michaelw3.github.io/cinema-night/";
 const APPEND = "credits,videos,reviews,keywords,recommendations,similar,watch/providers,translations";
 const PER_MINUTE = 90;      // per network
