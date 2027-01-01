@@ -96,8 +96,7 @@ details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Off until TMDB confirms it is allowed. */
 const OPEN=false;
-const VERSION="0.13.2",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
-const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
+const VERSION="0.13.3",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -172,9 +171,8 @@ const plotOf=d=>LANG==="he"&&d.he?.plot||d.plot;
 const nameOf=d=>LANG==="he"&&d.he?.title||d.title;
 let storageOk=true,S;
 function load(){try{S=JSON.parse(localStorage.getItem(STORE))}catch(e){storageOk=false}
- if(!S){S={key:"",region:"IL",movies:SEED.map((m,i)=>({uid:"s"+i,title:m[0],year:m[1]})),dismissed:{},cand:{}};
-  /* Only a brand new visitor who came through a shared link starts empty */
-  if(/^#\/([stl]\/|hello)/.test(location.hash)){S.movies=[];save()}}}
+ /* New visitors start with an empty list; saved lists are never touched here */
+ if(!S)S={key:"",region:"IL",movies:[],dismissed:{},cand:{}}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status("This browser is not saving your data. Export a backup in Settings.")}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -822,7 +820,7 @@ document.addEventListener("click",async e=>{
   S.movies.forEach(z=>{if(z.lists)z.lists=z.lists.filter(n=>n!==list)});S.lists=allLists().filter(n=>n!==list);list="";sel=null;save();redraw()}
  else if("addall" in x){addIncoming(incoming.movies)}
  else if("addpicked" in x){const chosen=[...document.querySelectorAll(".pick input:checked")].map(c=>incoming.movies[c.dataset.i]);if(!chosen.length){status("Tick at least one movie.");return}addIncoming(chosen)}
- else if("shareapp" in x){const url=location.href.split("#")[0]+"#/hello",text=t("Cinema Night: a movie list app");
+ else if("shareapp" in x){const url=location.href.split("#")[0],text=t("Cinema Night: a movie list app");
   try{if(navigator.share)await navigator.share({title:"Cinema Night",text,url});else{await navigator.clipboard.writeText(url);status("Link copied.")}}
   catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e2){status("Could not share from this browser.")}}}
  else if("backup" in x||"restore" in x||"delbackup" in x){
