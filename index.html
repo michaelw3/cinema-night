@@ -83,33 +83,38 @@ dialog{overscroll-behavior:contain}
 .titlebar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.titlebar h1{margin:0}.titlebar a{width:36px;height:36px;border-radius:50%;padding:0;font-weight:600}
 b svg.tag{margin-left:0;margin-inline-start:6px}.seen{text-align:start}
 [dir=rtl] .seg button:first-child{border-radius:0 8px 8px 0}[dir=rtl] .seg button:last-child{border-radius:8px 0 0 8px}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:8px}.tabs button{flex:none;height:36px;border-radius:18px;padding:0 14px}
+.tabs{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;position:sticky;top:52px;z-index:2;margin:-22px -14px 10px;background:#1e1e24;border-bottom:1px solid #333}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;height:46px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#aaa;padding:0 16px;font-weight:500}.tabs button.on{background:none;color:#f2f2f2;border-bottom-color:#5aa9ff}
 [dir=rtl] input:placeholder-shown{direction:rtl}
 details.box summary{cursor:pointer;font-weight:600}details.box ul{margin:8px 0 0;padding-inline-start:20px}details.box li{margin:4px 0}
 .wide{display:flex;width:100%;margin:8px 0}nav a{font-size:13px}#app .mini .row button{height:36px}#app form.bar button{flex:none}#choose{max-height:80vh}
-#menubtn{display:none;position:absolute;top:10px;inset-inline-start:14px;width:40px;height:40px;padding:0;font-size:20px;z-index:2}
-body.hasmenu #menubtn{display:inline-flex}body.hasmenu #app h1{padding-inline-start:50px;min-height:40px;display:flex;align-items:center}
+.ic{width:24px;height:24px;fill:currentColor;flex:none;vertical-align:middle}[dir=rtl] .ic.flip{transform:scaleX(-1)}
+#appbar{display:none;position:fixed;top:0;left:0;right:0;height:52px;align-items:center;gap:8px;padding:0 6px;background:#1e1e24;box-shadow:0 2px 6px #0008;z-index:3}
+body.hasbar #appbar{display:flex}body.hasbar{padding-top:62px}body.hasbar #app h1:not([style]){display:none}
+#appbar button{width:44px;height:44px;padding:0;border:0;background:none;border-radius:50%;display:none}body.atroot #menubtn,body:not(.atroot) #upbtn{display:inline-flex}
+#bartitle{flex:1;font-size:19px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px!important}
 dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-width:88vw;height:100%;max-height:100%;border:0;border-radius:0;border-inline-end:1px solid #333;padding:0;background:#1e1e24;overflow:hidden;flex-direction:column}
 [dir=rtl] dialog.side{inset:0 0 0 auto}dialog.side[open]{display:flex;animation:sin .22s ease-out}[dir=rtl] dialog.side[open]{animation-name:sinr}
 @keyframes sin{from{transform:translateX(-100%)}}@keyframes sinr{from{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){dialog.side[open]{animation:none}}
-.dhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #333}.dhead h2,.dhead div{flex:1;margin:0;font-size:17px}.dhead small{display:block;color:#aaa;font-size:12px}.dhead img{width:36px;height:36px;border-radius:8px}.dhead button{width:40px;height:40px;padding:0;flex:none}[dir=rtl] .dhead [data-menu] span{display:inline-block;transform:scaleX(-1)}
+.dhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #333}.dhead h2,.dhead div{flex:1;margin:0;font-size:17px}.dhead small{display:block;color:#aaa;font-size:12px}.dhead img{width:36px;height:36px;border-radius:8px}.dhead button{width:44px;height:44px;padding:0;flex:none;border:0;background:none;border-radius:50%}dialog.side,dialog.side:focus,dialog.side:focus-visible{outline:none}
 .dbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 14px 24px}.dbody h2{font-size:14px;color:#aaa;margin:18px 0 6px}
 .mlist{list-style:none;margin:0;padding:8px 0}.mlist a.btn,.mlist button{width:100%;height:52px;justify-content:flex-start;gap:14px;border:0;background:none;font-size:15px}.mlist span{width:24px;text-align:center}
-#dstatus{margin:0;padding:8px 14px;background:#0c447c;font-size:13px}#dstatus:empty{display:none}
+#status:empty{display:none}#dstatus{margin:0;padding:8px 14px;background:#0c447c;font-size:13px}#dstatus:empty{display:none}
 </style>
 </head>
 <body>
 <main><div id="status" aria-live="polite"></div><div id="app"></div></main>
 <dialog id="peek"></dialog><dialog id="choose"></dialog><dialog id="lists"></dialog><div id="selbar" hidden></div>
-<nav><a href="#/list">My movies</a><a href="#/foryou">For you</a><a href="#/nights">Nights</a><a href="#/archive">Archive</a></nav>
-<button type="button" id="menubtn" data-menu="menu" aria-label="Menu">☰</button><dialog id="drawer" class="side"></dialog>
+<nav><a href="#/list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg><span>My movies</span></a><a href="#/foryou"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>For you</span></a><a href="#/nights"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Nights</span></a><a href="#/archive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg><span>Archive</span></a></nav>
+<header id="appbar"><button type="button" id="menubtn" data-menu="menu" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button><button type="button" id="upbtn" data-up aria-label="Back"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><b id="bartitle" dir="auto"></b></header><dialog id="drawer" class="side"></dialog>
 <script>
 "use strict";
 /* Sharing server address (see server/README.md). Empty = off. */
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.19.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.19.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -139,7 +144,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Set reminder":"קביעת תזכורת","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -183,7 +188,7 @@ const HE={
 let LANG="en";
 function setLang(){LANG=S.lang||(/^(he|iw)\b/.test(navigator.languages?.[0]||navigator.language||"")?"he":"en");
  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="he"?"rtl":"ltr";
- document.querySelectorAll("nav a").forEach(a=>a.textContent=t({"#/list":"My movies","#/foryou":"For you","#/nights":"Nights","#/archive":"Archive","#/settings":"Settings"}[a.getAttribute("href")]))}
+ document.querySelectorAll("nav a").forEach(a=>a.lastElementChild.textContent=t({"#/list":"My movies","#/foryou":"For you","#/nights":"Nights","#/archive":"Archive","#/settings":"Settings"}[a.getAttribute("href")]))}
 const t=(text,v)=>{let r=LANG==="he"&&Object.hasOwn(HE,text)?HE[text]:text;for(const k in v)r=r.split("{"+k+"}").join(v[k]);return r};
 const count=n=>n===1?t("1 movie"):t("{n} movies",{n});
 const length=min=>t("{h}h {m}m",{h:Math.floor(min/60),m:min%60});
@@ -424,7 +429,7 @@ function viewList(){
  const genres=[...new Set(S.movies.filter(m=>!m.archived).flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
  if(genre&&!genres.includes(genre))genre="";
  const browse=addMode&&canSearch();if(browse)sel=null;
- $("#app").innerHTML=`<div class="titlebar"><h1>Cinema Night</h1><a class="btn" href="#/help" aria-label="${t("Help")}">?</a></div>
+ $("#app").innerHTML=`<h1>Cinema Night</h1>
  ${canSearch()?"":`<div class="box" style="margin:0 0 10px"><b>${t("One-time setup")}</b><p class="g">${t("A free key loads posters, plots and trailers.")}</p>${keyForm()}</div>`}
  <form id="sf" class="bar"><input id="q" type="search" placeholder="${t(addMode?"Find a new movie on TMDB…":"Search your list…")}" aria-label="${t("Search")}" value="${esc(query)}"><button type="button" dir="ltr" data-mode class="${addMode?"on":""}" aria-pressed="${addMode}">+ TMDB</button></form>
  ${browse?`<div class="bar two"><select id="tgenre" aria-label="${t("Genre")}">${genreOptions()}</select><select id="tyear" aria-label="${t("Year")}">${yearOptions()}</select></div>`:` <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${t(f[1])}</button>`).join("")}</div>
@@ -524,7 +529,7 @@ function viewMovie(uid){
    <input id="msg" dir="auto" maxlength="140" placeholder="${t("Short message (optional)")}" aria-label="${t("Message")}" style="margin:8px 0">
    <button data-share style="width:100%">${t("Send to a friend")}</button>`};
  $("#app").innerHTML=`
- <div class="top"><div class="bg" ${safePath(d?.backdrop)?`style="background-image:linear-gradient(#16161a99,#16161add),url('${IMG}w780${safePath(d.backdrop)}')"`:""}></div><button data-back aria-label="${t("Back")}">${LANG==="he"?"→":"←"}</button>${poster(d?.poster,title).replace('class="poster"','class="poster thumb"')}<b>${esc(title)}</b><button class="mark" data-watch aria-pressed="${!!m.watched}" aria-label="${t("Watched")}">${tagIcon(m.watched)}</button></div>${safePath(d?.backdrop)?"":'<div class="spacer"></div>'}
+ <div class="top"><div class="bg" ${safePath(d?.backdrop)?`style="background-image:linear-gradient(#16161a99,#16161add),url('${IMG}w780${safePath(d.backdrop)}')"`:""}></div><button data-back aria-label="${t("Back")}"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>${poster(d?.poster,title).replace('class="poster"','class="poster thumb"')}<b>${esc(title)}</b><button class="mark" data-watch aria-pressed="${!!m.watched}" aria-label="${t("Watched")}">${tagIcon(m.watched)}</button></div>${safePath(d?.backdrop)?"":'<div class="spacer"></div>'}
  ${safePath(d?.backdrop)?`<div class="hero slim" style="background-image:url('${IMG}w780${safePath(d.backdrop)}')"></div>`:""}
  <div class="mini">${poster(d?.poster,title)}<div>
  ${d?.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}
@@ -535,7 +540,7 @@ function viewMovie(uid){
  ${m.check||m.missing?`<div class="box"><p class="warn">${t(m.missing?"This title was not found.":"This may not be the movie you meant.")}</p><div class="g2">${m.check?`<button data-ok>${t("It is right")}</button>`:""}<button data-wrong>${t("Find another")}</button></div></div>`:""}
  ${m.limited?`<div class="box"><p class="warn">${t("Limited info for now.")}</p><p class="g">${t("The full details load by themselves when you are online.")}</p></div>`:""}
  ${m.watched?`<button class="seen" data-editdate>✓ ${t("Watched")} · ${esc(dayLabel(m.date))} ✎</button>`:""}
- <button class="seen" data-lists style="color:inherit">☰ ${m.lists?.length?esc(m.lists.join(", ")):t("Add to list")}</button>
+ <button class="seen" data-lists style="color:inherit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg> ${m.lists?.length?esc(m.lists.join(", ")):t("Add to list")}</button>
  <div class="g3">${act("rate",t(m.rating?RATINGS[m.rating]:"Rate"),!!m.rating)}${act("remind",t(m.remind?"⏰ Set":"Remind me"),!!m.remind)}${d?act("share",t("Share")):""}</div>
  ${panel?`<div class="box" style="margin:0">${panels[panel]||""}</div>`:""}
  ${d?`<h2>${t("Plot")}</h2><p dir="auto">${esc(plotOf(d))||t("No plot yet.")}</p>
@@ -669,7 +674,7 @@ function drawNight(){
   <h2>${t("Movies")}</h2>${keyNote(true)}
   ${movies.map(m=>`<div class="mini">${poster(m.poster,m.title)}<div style="flex:1;min-width:0"><b dir="auto">${esc(m.title)}</b> <span class="g">${esc(m.year)}</span>
    <p class="g">${t("Suggested by {n}",{n:`<bdi>${esc(who(m.by))}</bdi>`})}</p><p class="g">${m.votes.map(v=>`<bdi>${esc(who(v))}</bdi>`).join(", ")}</p>
-   <div class="row">${n.winner?`<span class="gold">${t("Votes: {n}",{n:m.votes.length})}</span>`:`<button data-night="vote" data-arg="${m.id}" class="${m.votes.includes(n.you)?"on":""}" aria-pressed="${m.votes.includes(n.you)}">👍 ${m.votes.length}</button>${host?`<button data-night="pick" data-arg="${m.id}">${t("Pick")}</button>`:""}${host||m.by===n.you?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""}`}</div></div></div>`).join("")||`<p class="g">${t("No suggestions yet.")}</p>`}
+   <div class="row">${n.winner?`<span class="gold">${t("Votes: {n}",{n:m.votes.length})}</span>`:`<button data-night="vote" data-arg="${m.id}" class="${m.votes.includes(n.you)?"on":""}" aria-pressed="${m.votes.includes(n.you)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg> ${m.votes.length}</button>${host?`<button data-night="pick" data-arg="${m.id}">${t("Pick")}</button>`:""}${host||m.by===n.you?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""}`}</div></div></div>`).join("")||`<p class="g">${t("No suggestions yet.")}</p>`}
   ${n.winner?(host?`<button class="wide" data-night="reopen">${t("Reopen voting")}</button>`:""):`<p class="g">${t("Vote for every movie you would watch.")}${n.maxVotes?" "+t("Votes each: {n}",{n:n.maxVotes}):""}</p><button class="wide" data-night="choose" ${left>0?"":"disabled"}>${t("Suggest a movie ({n} left)",{n:Math.max(0,left)})}</button>`}
   <h2>${t("Who brings what")}</h2>
   ${n.items.map(i=>`<div class="row"><button style="flex:1" data-night="take" data-arg="${i.id}" class="${i.by===n.you?"on":""}"><bdi>${esc(i.text)}</bdi> · ${i.by?`<bdi>${esc(who(i.by))}</bdi>`:t("I'll bring it")}</button>${host||i.added===n.you?`<button data-night="removeItem" data-arg="${i.id}" aria-label="${t("Remove")}">✕</button>`:""}</div>`).join("")}
@@ -928,6 +933,7 @@ function viewHelp(){
  const sections=[...why,...h.s];
  $("#app").innerHTML=`<h1>${h.title}</h1><div class="tabs">${Object.entries(h.tabs).map(([k,v])=>`<button data-htab="${k}" class="${helpTab===k?"on":""}" aria-pressed="${helpTab===k}">${v}</button>`).join("")}</div>
  ${sections.filter(x=>x[0]===helpTab).map(x=>`<details class="box" open><summary>${x[1]}</summary><ul>${x[2].map(p=>`<li>${p}</li>`).join("")}</ul></details>`).join("")}`;
+ $(".tabs .on")?.scrollIntoView({block:"nearest",inline:"center"});
 }
 /* Server backup: encrypted here with a key made from the recovery code */
 const CODE="cinemaNight.backup",ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1000,19 +1006,19 @@ const backupHtml=()=>`${backupBox()}
  <h2>${t("Backup file")}</h2><p class="g">${t("Your ratings and notes live only in this browser. Export now and then.")}</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>${t("Export backup")}</button><label class="btn">${t("Import backup")}<input type="file" id="imp" accept=".json" hidden></label></div>`;
 const menuHtml=()=>`<ul class="mlist">
- <li><button data-menu="settings"><span>⚙️</span>${t("Settings")}</button></li>
- <li><button data-menu="backup"><span>💾</span>${t("Backup")}</button></li>
- <li><button data-shareapp><span>📤</span>${t("Share this app")}</button></li>
- <li><a class="btn" href="#/help"><span>❓</span>${t("Help")}</a></li>
- <li><a class="btn" href="#/about"><span>ℹ️</span>${t("About, terms and privacy")}</a></li>
- ${SERVER&&adminOn()?`<li><a class="btn" target="_blank" rel="noopener" href="${SERVER}/admin"><span>📊</span>${t("Usage and admin")}</a></li>`:""}
+ <li><button data-menu="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>${t("Settings")}</button></li>
+ <li><button data-menu="backup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>${t("Backup")}</button></li>
+ <li><button data-shareapp><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>${t("Share this app")}</button></li>
+ <li><a class="btn" href="#/help"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>${t("Help")}</a></li>
+ <li><a class="btn" href="#/about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>${t("About, terms and privacy")}</a></li>
+ ${SERVER&&adminOn()?`<li><a class="btn" target="_blank" rel="noopener" href="${SERVER}/admin"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>${t("Usage and admin")}</a></li>`:""}
  </ul>
  <footer><img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg"><span data-version>Cinema Night ${VERSION}.</span> Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
 function paintDrawer(){
  const d=$("#drawer");if(!d.open)return;
- const top=d.querySelector(".dbody")?.scrollTop||0,menu=drawer==="menu",close=`<button data-shut aria-label="${t("Close")}">✕</button>`;
+ const top=d.querySelector(".dbody")?.scrollTop||0,menu=drawer==="menu",close=`<button data-shut aria-label="${t("Close")}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>`;
  d.innerHTML=(menu?`<div class="dhead"><img alt="" src="icon-192.png?v=2"><div><b>Cinema Night</b><small>${count(S.movies.length)}</small></div>${close}</div>`
-  :`<div class="dhead"><button data-menu="menu" aria-label="${t("Back")}"><span>‹</span></button><h2>${t(drawer==="backup"?"Backup":"Settings")}</h2>${close}</div>`)
+  :`<div class="dhead"><button data-menu="menu" aria-label="${t("Back")}"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><h2>${t(drawer==="backup"?"Backup":"Settings")}</h2>${close}</div>`)
   +`<div class="dbody">${menu?menuHtml():drawer==="backup"?backupHtml():settingsHtml()}</div><p id="dstatus" aria-live="polite"></p>`;
  d.querySelector(".dbody").scrollTop=top;
  if(drawer==="settings"&&SERVER)showUsage();
@@ -1020,6 +1026,15 @@ function paintDrawer(){
 }
 function openDrawer(page){const d=$("#drawer");if(drawer!==page){const b=d.querySelector(".dbody");if(b)b.scrollTop=0}drawer=page;status("");if(!d.open)d.showModal();paintDrawer();const b=d.querySelector(".dbody");if(b)b.scrollTop=0}
 const closeDrawer=()=>{$("#drawer").close();status("")};
+/* The top bar takes its title from the page, including pages that load later */
+const barTitle=()=>{$("#bartitle").textContent=$("#app h1:not([style])")?.textContent||"Cinema Night";$("#menubtn").setAttribute("aria-label",t("Menu"));$("#upbtn").setAttribute("aria-label",t("Back"))};
+new MutationObserver(barTitle).observe($("#app"),{childList:true,subtree:true,characterData:true});
+let moved=0;addEventListener("hashchange",()=>moved++);
+/* Swiping in from the side opens the menu. The very edge is Android's own back gesture, so the area is wider */
+let pull=null;
+addEventListener("touchstart",e=>{const x=e.touches[0].clientX,side=LANG==="he"?innerWidth-x:x;pull=side<90&&!document.querySelector("dialog[open]")&&!e.target.closest("input,select,textarea,.tabs")?[x,e.touches[0].clientY]:null},{passive:true});
+addEventListener("touchmove",e=>{if(!pull)return;const dx=(e.touches[0].clientX-pull[0])*(LANG==="he"?-1:1),dy=Math.abs(e.touches[0].clientY-pull[1]);
+ if(dy>40)pull=null;else if(dx>55){pull=null;openDrawer("menu")}},{passive:true});
 /* A tap outside, or a swipe toward the edge, closes it */
 $("#drawer").addEventListener("click",e=>{if(e.target===e.currentTarget||e.target.closest("[data-shut]")||e.target.closest("a[href^='#']"))closeDrawer()});
 let swipe=null;
@@ -1030,7 +1045,8 @@ function render(){
  const [v,id]=route();armed=null;
  /* Links to Settings open the drawer over the list */
  if(v==="settings"){history.replaceState(null,"","#/list");render();openDrawer("settings");return}
- document.body.classList.toggle("hasmenu",["list","foryou","nights","archive"].includes(v));
+ /* A movie has its own header; every other page shares the top bar */
+ document.body.classList.toggle("hasbar",v!=="m");document.body.classList.toggle("atroot",["list","foryou","nights","archive"].includes(v));
  ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,about:viewAbout,help:viewHelp,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id),nights:viewNights,n:()=>viewNight(id)}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
@@ -1064,6 +1080,7 @@ document.addEventListener("click",async e=>{
   const o=e.target.closest("[data-open]");if(o)location.hash="#/m/"+o.dataset.open;return}
  const x=b.dataset,m=current();
  if(b.closest("[data-nform]"))return;
+ if("up" in x){moved?history.back():location.hash="#/list";return}
  if("menu" in x){openDrawer(x.menu);return}
  if("night" in x){await nightAct(x.night,x.arg,b);return}
  if("mode" in x){clearTimeout(timer);addMode=!addMode;redraw();if(!query)$("#q").focus()}

@@ -14,6 +14,7 @@ GitHub Pages, deployed from the `main` branch root. The Android APK is built onl
 ## Versions
 New feature = minor bump, fix or small tweak = patch bump.
 
+- 0.19.1 (patch): Material icons, fixed top bar, swipe to open the menu, Help moved into the menu, Help sections as a tab row.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
