@@ -78,6 +78,8 @@ dialog{overscroll-behavior:contain}
 "use strict";
 /* Sharing server address (see server/README.md). Empty = off. */
 const SERVER="https://cinema-night.michaelw3.workers.dev";
+/* Search and adding without an own key. Off until TMDB confirms it is allowed. */
+const OPEN=false;
 const VERSION="0.9.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const SEED=[["Bone Lake",2024],["Good Fortune",2025],["Frankenstein",2025],["Roofman",2025],["Bugonia",2025],["A Time to Kill",1996],["Rental Family",2025],["Mercy",2026],["The Housemaid",2025],["Project Hail Mary",2026],["Send Help",2026],["Urban Legend",1998],["Beautiful Girls",1996],["The Drama",2026],["Obsession",2025],["Supergirl",2026],["Carolina Caroline",2025],["The Odyssey",2026],["The Invite",2026],["California Schemin'",2025],["Our Hero, Balthazar",2025],["Bad Day",2026]];
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
@@ -96,12 +98,13 @@ const initials=t=>esc(String(t).split(/\s+/).map(w=>w[0]).slice(0,2).join("").to
 const poster=(path,title)=>safePath(path)?`<img class="poster" loading="lazy" alt="" src="${IMG}w185${safePath(path)}">`:`<div class="poster">${initials(title)}</div>`;
 
 /* Without an own key, lookups go through the server */
-const canLookup=()=>!!(S.key||SERVER);
+const canLookup=()=>!!(S.key||SERVER); /* details of a known movie */
+const canSearch=()=>!!(S.key||(SERVER&&OPEN));
 function deviceId(){let v="";try{v=localStorage.getItem("cinemaNight.device")||""}catch(e){}
  if(!/^[a-z0-9]{8,20}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("");try{localStorage.setItem("cinemaNight.device",v)}catch(e){}}
  return v}
 async function api(path,params={}){
- if(!S.key&&SERVER&&/^\/(movie\/\d+|search\/movie|genre\/movie\/list)$/.test(path)){
+ if(!S.key&&SERVER&&(OPEN?/^\/(movie\/\d+|search\/movie|genre\/movie\/list)$/:/^\/movie\/\d+$/).test(path)){
   const q=new URLSearchParams(path.startsWith("/search")?params:{});q.set("c",deviceId());
   const r=await fetch(SERVER+"/api"+path+"?"+q);if(!r.ok)throw new Error((await r.text()).slice(0,120)||"Server error "+r.status);return r.json()}
  const u=new URL("https://api.themoviedb.org/3"+path);
@@ -142,9 +145,16 @@ async function match(m){
  m.d=await details(best.id);m.missing=false;
 }
 let syncing=false;
+/* TMDB allows keeping its data for 6 months at most, so refresh after 5 */
+const OLD=150*864e5;
+const stale=m=>m.d&&!m.limited&&Date.now()-(m.d.at||0)>OLD;
+async function refreshOld(){
+ for(const [id,d] of Object.entries(S.cand||{}))if(Date.now()-(d.at||0)>OLD)delete S.cand[id];
+ if(canLookup())for(const m of S.movies.filter(stale).slice(0,40)){try{m.d=await details(m.d.id)}catch(e){break}save()}
+ save()}
 async function sync(){
  if(!canLookup()||syncing)return;syncing=true;
- const todo=S.movies.filter(m=>m.limited||(!m.d&&!m.missing));
+ const todo=S.movies.filter(m=>m.limited||(canSearch()&&!m.d&&!m.missing));
  try{for(let i=0;i<todo.length;i++){status(`Loading movie ${i+1} of ${todo.length}…`);const t=todo[i];if(t.limited){t.d=await details(t.d.id);t.limited=false}else await match(t);save();if(route()[0]==="list")drawList()}
   if(route()[0]==="m"||route()[0]==="list")redraw();status("")}
  catch(e){status(e.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":e.message)}
@@ -156,7 +166,7 @@ function keyForm(){return `<ol class="g" style="padding-left:18px">
  <li><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Open the API page</a>, request a key, then copy the API key.</li>
  <li>Come back here and paste it.</li></ol>
  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.key)}" aria-label="TMDB key" placeholder="Your TMDB key">
- <div class="g2"><button data-paste>Paste</button><button data-savekey>${SERVER?"Save":"Check and save"}</button></div>`}
+ <div class="g2"><button data-paste>Paste</button><button data-savekey>${OPEN?"Save":"Check and save"}</button></div>`}
 const route=()=>(location.hash.slice(2)||"list").split("/");
 const find=uid=>S.movies.find(m=>m.uid===uid);
 const titleOf=m=>m.d?.title||m.title;
@@ -200,7 +210,7 @@ function viewList(){
  const genres=[...new Set(S.movies.filter(m=>!m.archived).flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
  if(genre&&!genres.includes(genre))genre="";
  $("#app").innerHTML=`<h1>Cinema Night</h1>
- ${canLookup()?"":`<div class="box" style="margin:0 0 10px"><b>One-time setup</b><p class="g">A free key loads posters, plots and trailers.</p>${keyForm()}</div>`}
+ ${canSearch()?"":`<div class="box" style="margin:0 0 10px"><b>One-time setup</b><p class="g">A free key loads posters, plots and trailers.</p>${keyForm()}</div>`}
  <form id="sf" class="bar"><input id="q" type="search" placeholder="${addMode?"Find a new movie on TMDB…":"Search your list…"}" aria-label="Search" value="${esc(query)}"><button type="button" data-mode class="${addMode?"on":""}" aria-pressed="${addMode}">+ TMDB</button></form>
  <div class="bar"><div class="seg">${[["all","All"],["todo","To watch"],["seen","Watched"]].map(f=>`<button data-filter="${f[0]}" class="${filter===f[0]?"on":""}">${f[1]}</button>`).join("")}</div>
  <select id="genre" aria-label="Category"><option value="">All genres</option>${genres.map(g=>`<option ${g===genre?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
@@ -217,7 +227,7 @@ function drawList(){
 let found=[];
 async function search(){
  const box=$("#results");
- if(!canLookup()){box.innerHTML='<p class="warn">Add your TMDB key in Settings first.</p>';return}
+ if(!canSearch()){box.innerHTML='<p class="warn">Add your TMDB key in Settings first.</p>';return}
  if(!query.trim())return;
  box.innerHTML='<p class="g">Searching…</p>';
  try{await loadGenres().catch(()=>{});const asked=query;found=((await api("/search/movie",{query:query.trim()})).results||[]).slice(0,8);
@@ -351,7 +361,7 @@ async function viewShared(code,short){
 }
 async function addShared(){
  const d=shared.d;
- if(canLookup()){try{await addById(d.id)}catch(e){status(e.message)}}
+ if(canSearch()){try{await addById(d.id)}catch(e){status(e.message)}}
  const full=shared.full;
  if(!S.movies.some(m=>m.d?.id===d.id)){S.movies.unshift({uid:"t"+d.id+"-"+Date.now(),title:d.title,year:Number(d.year)||"",d,limited:!full});save()}
  location.hash="#/m/"+S.movies.find(m=>m.d?.id===d.id).uid;
@@ -409,7 +419,7 @@ function viewSuggestions(){
  $("#app").innerHTML=`<h1>For you</h1><div id="taste"></div>
  <div class="g4">${[["all","All"],["stream","Streaming"],["rent","Rent"],["mine","My list"]].map(f=>`<button data-sfilter="${f[0]}" class="${sfilter===f[0]?"on":""}">${f[1]}</button>`).join("")}</div><div id="sugg"></div>`;
  drawSuggestions();
- if(canLookup())refreshCandidates();
+ if(canSearch())refreshCandidates();
 }
 function drawSuggestions(){
  const el=$("#sugg");if(!el)return;
@@ -442,20 +452,37 @@ function viewArchive(){
  const list=S.movies.filter(m=>m.archived);
  $("#app").innerHTML=`<h1>Archive</h1>${list.map(itemHtml).join("")||'<p class="g">Nothing archived.</p>'}`;
 }
+function viewAbout(){
+ $("#app").innerHTML=`<h1>About</h1>
+ <p>Cinema Night is a free, non-commercial personal project by michaelw3. Contact and problem reports: <a href="https://github.com/michaelw3/cinema-night/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+ <h2>Terms of use</h2>
+ <p class="g">The app is provided as is, with no warranty and no promise that it stays available. You use it at your own risk. Export backups: lost data can't be restored by us.</p>
+ <p class="g">Personal, non-commercial use only. Don't overload or scrape the server or get around its limits. Access can be limited or blocked.</p>
+ <p class="g">Movie data, images and streaming information belong to their owners and may be wrong or out of date. Your own TMDB key is subject to TMDB's terms.</p>
+ <h2>Privacy</h2>
+ <p class="g"><b>On your device:</b> your list, ratings, notes, settings, TMDB key and a random device code. There is no account, and the app has no ads or analytics.</p>
+ <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and for movie details without a key. To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
+ <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
+ <p class="g">To delete your data, clear this site's data in your browser.</p>
+ <h2>Credits</h2>
+ <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. The app uses no third-party code libraries.</p>
+ <p><a href="#/settings">Back to settings</a></p>`;
+}
 function viewSettings(){
  $("#app").innerHTML=`<h1>Settings</h1>
- <h2>TMDB key${SERVER?" (optional)":""}</h2><p class="g">${SERVER?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device."}</p>${keyForm()}
+ <h2>TMDB key${OPEN?" (optional)":""}</h2><p class="g">${OPEN?"The app works without one. With your own key there is no daily limit. It stays on this device.":"Stays on this device."}</p>${keyForm()}
  <h2>Country for streaming</h2><input id="region" maxlength="2" value="${esc(S.region)}" aria-label="Two letter country code">
  <div class="g2"><button data-refresh style="grid-column:1/-1">Refresh all movie data</button></div>
  <h2>Backup</h2><p class="g">Your ratings and notes live only in this browser. Export now and then.</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" hidden></label></div>
+ <p><a href="#/about">About, terms and privacy</a></p>
  <footer>Cinema Night ${VERSION}. Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</footer>`;
  navigator.storage?.persisted?.().then(p=>{const el=$("#persist");if(el)el.textContent=p?"The browser will not clear this data automatically.":"The browser may clear this data if the phone runs low on space."});
 }
 let armed=null;
 function render(){
  const [v,id]=route();armed=null;
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1))}[v]||viewList)();
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,settings:viewSettings,about:viewAbout,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1))}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+v));
@@ -499,7 +526,7 @@ document.addEventListener("click",async e=>{
  else if("delete" in x){$("#confirm").showModal()}
  else if("paste" in x){try{$("#key").value=(await navigator.clipboard.readText()).trim()}catch(err){status("Could not paste. Press and hold in the box, then choose Paste.")}}
  else if("savekey" in x){const key=$("#key").value.trim(),region=$("#region")?.value.trim().toUpperCase()||S.region,changed=region!==S.region,old=S.key;
-  if(!key&&!SERVER){status("Paste your key first.");return}
+  if(!key&&!OPEN){status("Paste your key first.");return}
   S.key=key;status("Checking the key…");
   try{if(key)await api("/configuration")}catch(err){S.key=old;status(err.message==="Failed to fetch"?"Could not reach TMDB. Check your connection.":err.message);return}
   S.region=region;S.movies.forEach(z=>{z.missing=false});if(changed)S.cand={};save();status(key?"Key saved.":"Saved.");
@@ -535,7 +562,7 @@ addEventListener("hashchange",()=>{$("#peek").close();panel="";clearTimeout(time
 
 load();render();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");
-sync();
+refreshOld().then(sync);
 </script>
 </body>
 </html>

@@ -117,6 +117,8 @@ export default {
       if (url.pathname === "/admin") return await admin(req, url, env);
       const r = req.method === "GET" && route(url);
       if (!r) return text("Not found", 404);
+      /* Search without an own key stays off until the variable OPEN is set to yes. */
+      if (env.OPEN !== "yes" && /^\/api\/(search|genre)/.test(url.pathname)) return text("Search without a key is off", 404);
       /* Only the app may call /api. This stops other websites, not a determined script. */
       if (!r.page && req.headers.get("Origin") !== origin) return text("Not allowed", 403);
       const no = await count(req, url, env);
