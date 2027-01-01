@@ -2,7 +2,7 @@
    Secrets: TMDB_KEY and ADMIN_KEY (password for /admin, make it long).
    D1 database bound as DB. Never write a key in this file. */
 const APP = "https://michaelw3.github.io/cinema-night/";
-const APPEND = "credits,videos,reviews,keywords,recommendations,similar,watch/providers";
+const APPEND = "credits,videos,reviews,keywords,recommendations,similar,watch/providers,translations";
 const PER_MINUTE = 90;      // per network
 const PER_DAY = 300;        // per user (device on a network)
 const NETWORK_PER_DAY = 900; // all devices on one network together
