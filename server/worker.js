@@ -103,6 +103,8 @@ function route(url) {
     take("with_watch_monetization_types", /^flatrate\|free\|ads$/);
     take("with_runtime.lte", /^\d{2,3}$/);
     take("vote_count.gte", /^\d{1,4}$/);
+    take("vote_average.gte", /^(10|\d(\.\d)?)$/);
+    take("vote_average.lte", /^(10|\d(\.\d)?)$/);
     take("primary_release_year", /^\d{4}$/);
     take("primary_release_date.gte", /^\d{4}-\d\d-\d\d$/);
     take("primary_release_date.lte", /^\d{4}-\d\d-\d\d$/);
