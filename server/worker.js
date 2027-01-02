@@ -48,7 +48,8 @@ async function setup(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, day TEXT, name TEXT, text TEXT, ver TEXT, lang TEXT, kind TEXT, status TEXT, reply TEXT, token TEXT)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS followups (id INTEGER PRIMARY KEY, fid INTEGER, who TEXT, text TEXT)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS extras (fid INTEGER PRIMARY KEY, device TEXT, ask INTEGER DEFAULT 0, asks INTEGER DEFAULT 0)"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS pictures (id INTEGER PRIMARY KEY, fid INTEGER, image TEXT)")
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pictures (id INTEGER PRIMARY KEY, fid INTEGER, image TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS removed (fid INTEGER PRIMARY KEY)")
   ]);
   ready = true;
 }
@@ -144,6 +145,7 @@ async function feedback(req, url, env, text) {
   await env.DB.prepare("DELETE FROM followups WHERE fid NOT IN (SELECT id FROM feedback)").run();
   await env.DB.prepare("DELETE FROM extras WHERE fid NOT IN (SELECT id FROM feedback)").run();
   await env.DB.prepare("DELETE FROM pictures WHERE fid NOT IN (SELECT id FROM feedback)").run();
+  await env.DB.prepare("DELETE FROM removed WHERE fid NOT IN (SELECT id FROM feedback)").run();
   await tell(env, "Cinema Night " + kind + " (" + ver + ", " + lang + ")\n" + (name ? "From: " + name + "\n" : "") + (device ? device + "\n" : "") + (image ? "With a picture\n" : "") + "\n" + message);
   return text("ok", 200);
 }
@@ -189,6 +191,18 @@ async function feedbackMore(req, url, env, text) {
   return text("ok", 200);
 }
 
+/* The sender took a request off their phone. It stays here until the owner deletes it */
+async function feedbackRemove(req, env, text) {
+  if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
+  if (Number(req.headers.get("Content-Length")) > 200) return text("Too big", 413);
+  let key;
+  try { key = JSON.parse(await req.text()).key; } catch (e) { return text("Bad request", 400); }
+  if (!/^[a-z0-9]{20,64}$/.test(key)) return text("Bad request", 400);
+  await setup(env);
+  await env.DB.prepare("INSERT OR IGNORE INTO removed SELECT id FROM feedback WHERE token = ?").bind(await sha256(key)).run();
+  return text("ok", 200);
+}
+
 /* The status and answer for the requests this phone sent */
 async function feedbackStatus(req, env, text) {
   if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
@@ -228,6 +242,7 @@ async function admin(req, url, env) {
       else if (what === "delfb") {
         await env.DB.prepare("DELETE FROM extras WHERE fid = ?").bind(id).run();
         await env.DB.prepare("DELETE FROM pictures WHERE fid = ?").bind(id).run();
+        await env.DB.prepare("DELETE FROM removed WHERE fid = ?").bind(id).run();
         await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
         await env.DB.prepare("DELETE FROM followups WHERE fid = ?").bind(id).run();
       } else {
@@ -279,15 +294,20 @@ async function admin(req, url, env) {
   };
   const removers = n => (pics.get(n.id) || []).map(p => `<form method="post" id="del${p}" onsubmit="return confirm('Delete this picture for good?')"><input type="hidden" name="do" value="delpic"><input type="hidden" name="id" value="${Number(n.id)}"></form>`).join("");
   const asking = n => extra.get(n.id)?.ask ? `<p class="none">Waiting for one more picture</p>` : act("askpic", "Ask for a picture", "wide");
+  /* Requests their sender has removed from their own list */
+  const dropped = new Set((await env.DB.prepare("SELECT fid FROM removed").all()).results.map(r => r.fid));
+  const erase = `<button name="do" value="delfb" class="bad" onclick="return confirm('Delete this request for good?')">Delete</button>`;
   const bubble = (who, words) => `<p class="${who === "owner" ? "answer" : "theirs"}" dir="auto"><small>${who === "owner" ? "You" : "Them"}</small>${esc(words)}</p>`;
   const act = (what, label, style) => `<button name="do" value="${what}"${style ? ` class="${style}"` : ""}>${label}</button>`;
   const kinds = { problem: "Problem", idea: "Idea", question: "Question" };
   const note = n => `<form method="post" class="card"><input type="hidden" name="id" value="${Number(n.id)}">` +
     `<header><span>${tab === "closed" ? esc(kinds[n.kind] || "Idea") + " · " : ""}${esc(n.day)}</span><em class="${esc(n.status)}">${esc(n.status)}</em></header>` +
     `<p dir="auto">${esc(n.text)}</p><small>${n.name ? esc(n.name) + " · " : ""}version ${esc(n.ver)} · ${esc(n.lang)}</small>` + attached(n) +
-    (n.status === "closed" || talk.has(n.id) ? (n.reply ? bubble("owner", n.reply) : "") + (talk.get(n.id) || []).map(m => bubble(m.who, m.text)).join("") : "") +
-    (n.status === "closed" ? `<div class="two">${act("reopen", "Reopen")}<button name="do" value="delfb" class="bad" onclick="return confirm('Delete this request for good?')">Delete</button></div>`
-      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply" aria-label="Your reply">${talk.has(n.id) ? "" : esc(n.reply)}</textarea><div class="two">${act("close", "Close")}${act("reply", "Reply", "main")}</div>${asking(n)}`) + "</form>" + removers(n);
+    (n.status === "closed" || talk.has(n.id) || dropped.has(n.id) ? (n.reply ? bubble("owner", n.reply) : "") + (talk.get(n.id) || []).map(m => bubble(m.who, m.text)).join("") : "") +
+    (dropped.has(n.id) ? `<p class="gone">Removed by the user. Only you still see it.</p>` : "") +
+    (n.status === "closed" ? `<div class="two">${act("reopen", "Reopen")}${erase}</div>`
+      : dropped.has(n.id) ? `<div class="two">${act("close", "Close")}${erase}</div>`
+      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply" aria-label="Your reply">${talk.has(n.id) ? "" : esc(n.reply)}</textarea><div class="two">${act("close", "Close")}${act("reply", "Reply", "main")}</div>${asking(n)}<div class="only">${erase}</div>`) + "</form>" + removers(n);
   const requests = () => inTab(tab).map(note).join("") || `<p class="none">${tab === "closed" ? "Nothing closed yet" : "Nothing waiting"}</p>`;
   const usage = () => {
     const sum = list => list.reduce((a, r) => a + r.n, 0);
@@ -303,6 +323,18 @@ async function admin(req, url, env) {
     const sort = columns.some(([k]) => k === url.searchParams.get("sort")) ? url.searchParams.get("sort") : "";
     const dir = url.searchParams.get("dir") === "asc" ? "asc" : "desc";
     if (sort) list.sort((a, b) => (sort === "n" ? a.n - b.n : a[sort].localeCompare(b[sort])) * (dir === "asc" ? 1 : -1) || b.day.localeCompare(a.day) || b.n - a.n);
+    /* The download gets the same rows as the table */
+    if (url.searchParams.has("export")) return list;
+    /* Lookups per day for the last two weeks, following the network and device filters. Tap a day to pick it */
+    const series = [...Array(14)].map((_, i) => { const d = today(13 - i); return [d, sum(rows.filter(r => r.day === d && (!user || r.dev === user) && (!net || r.net === net)))]; });
+    const top = Math.max(1, ...series.map(([, n]) => n));
+    const chart = `<div class="card"><h3>Lookups per day</h3><svg class="chart" viewBox="0 0 322 132" role="img" aria-label="Lookups per day, last 14 days">` + series.map(([d, n], i) => {
+      const x = i * 23, h = n ? Math.max(3, Math.round(n / top * 92)) : 0, to = new URLSearchParams({ tab: "usage", day: d === day ? "" : d, net, user, sort, dir });
+      return `<a href="/admin?${esc(to.toString())}" aria-label="${d}: ${n}"><title>${d}: ${n}</title><rect x="${x}" y="0" width="23" height="132" fill="transparent"/>` +
+        (n ? `<rect x="${x + 3}" y="${112 - h}" width="17" height="${h}" rx="3" fill="#85b7eb"${day && d !== day ? ' opacity=".35"' : ""}/><text x="${x + 11.5}" y="${107 - h}">${n}</text>` : "") +
+        `<text x="${x + 11.5}" y="128" class="d">${d.slice(8)}</text></a>`;
+    }).join("") + `<line x1="0" x2="322" y1="112.5" y2="112.5" stroke="#444"/></svg></div>`;
+    const save = `<a class="save" href="/admin?${esc(new URLSearchParams({ tab: "usage", day, net, user, sort, dir, export: "csv" }).toString())}" download>Download spreadsheet (CSV)</a>`;
     const head = columns.map(([k, title]) => {
       const on = (sort || "day") === k, next = on ? (dir === "asc" ? "desc" : "asc") : k === "net" || k === "dev" ? "asc" : "desc";
       const to = new URLSearchParams({ tab: "usage", day, net, user, sort: k, dir: next });
@@ -317,11 +349,17 @@ async function admin(req, url, env) {
     const table = list.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))}${button(r.net)}</td><td>${esc(r.dev.slice(0, 4))}${r.dev === "-" ? "" : button("dev:" + r.dev)}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td></tr>`).join("");
     const stats = day || user || net ? [[new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size, "users"], [sum(list), "lookups"], [new Set(list.map(r => r.day)).size, "active days"]]
       : [[new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size, "users today"], [sum(now), "lookups today"], [sum(list), "last 7 days"]];
-    return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` +
-      `<div class="card"><table class="use">${table ? `<tr>${head}</tr>` + table : "<tr><td>No use</td></tr>"}</table></div>` +
+    return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` + chart +
+      `<div class="card"><table class="use">${table ? `<tr>${head}</tr>` + table : "<tr><td>No use</td></tr>"}</table></div>` + save +
       (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${n.startsWith("dev:") ? "Device " + esc(n.slice(4, 8)) : "Network " + esc(n.slice(0, 6))}</td><td>${button(n)}</td></tr>`).join("")}</table></div>` : "") +
       `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Network is a scrambled internet address, shared by everyone on the same Wi-Fi. Device is one phone or browser. Block under a network stops everyone on it. Block under a device stops that one on any network, until its browser data is cleared.</p>`;
   };
+  if (url.searchParams.get("export") === "csv") {
+    url.searchParams.set("tab", "usage");
+    /* The codes are only letters and digits, so nothing here can turn into a spreadsheet formula */
+    const csv = "\uFEFFDay,Network,Device,Lookups\r\n" + usage().map(r => [r.day, r.net.slice(0, 6), r.dev === "-" ? "" : r.dev.slice(0, 4), r.n].join(",")).join("\r\n");
+    return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="cinema-night-usage-${today()}.csv"`, "Cache-Control": "no-store" } });
+  }
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#222229"><title>Cinema Night admin</title>
 <style>*{box-sizing:border-box}body{font:15px system-ui,sans-serif;margin:0;background:#16161a;color:#eee}
 .top{position:sticky;top:0;background:#222229;box-shadow:0 2px 6px #0006}.top>div,main{max-width:640px;margin:0 auto}
@@ -338,6 +376,8 @@ button{height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-ra
 table{border-collapse:collapse;width:100%}td{padding:4px;border-bottom:1px solid #333;height:49px}td:last-child{text-align:right}tr:last-child td{border:0}.hot{color:#ffb454}td form{margin:0}
 th{font-size:12px;font-weight:400;text-align:left;padding:0;border-bottom:1px solid #333}th a{display:block;padding:8px 4px;color:#999;text-decoration:none;white-space:nowrap}th[aria-sort] a{color:#85b7eb}.use td{white-space:nowrap;vertical-align:top;padding:8px 4px}.use td:last-child{text-align:left}.use button{display:block;height:34px;width:76px;padding:0;margin:4px 0 0;font-size:13px}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.filters label{font-size:12px;color:#999}.filters select{display:block;margin-top:4px;color:#eee;font-size:15px}select{height:40px;width:100%;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:0 8px;font:inherit}.theirs{border-left:3px solid #777;padding-left:8px}.card p small{display:block}
 .dev{display:block}.shot{display:block;max-width:100%;max-height:260px;margin:10px auto 8px;border-radius:8px}button.wide{width:100%;margin-top:8px}.card>.wide{display:block}form[id^=del]{display:none}
+h3{font-size:13px;font-weight:400;color:#999;margin:0 0 8px}.chart{display:block;width:100%;height:auto}.chart text{fill:#eee;font-size:10px;text-anchor:middle}.chart text.d{fill:#999}.save{display:flex;align-items:center;justify-content:center;height:40px;margin:0 0 12px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;text-decoration:none}
+.gone{color:#ffb454;font-size:13px}.only button{width:100%;margin-top:8px}
 .none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
 <div class="top"><div><h1>Cinema Night · Admin</h1><nav>${nav}</nav></div></div>
 <main>${tab === "usage" ? usage() : requests()}</main></html>`,
@@ -566,6 +606,10 @@ export default {
       if (req.method === "POST" && url.pathname === "/api/feedback/more") {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
         return await feedbackMore(req, url, env, text);
+      }
+      if (req.method === "POST" && url.pathname === "/api/feedback/remove") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        return await feedbackRemove(req, env, text);
       }
       if (req.method === "POST" && url.pathname === "/api/feedback/status") {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
