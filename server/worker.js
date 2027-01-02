@@ -269,7 +269,7 @@ async function admin(req, url, env) {
     await env.DB.prepare(f.get("do") === "block" ? "INSERT OR IGNORE INTO blocked VALUES (?)" : "DELETE FROM blocked WHERE net = ?").bind(net).run();
     return Response.redirect(url.origin + "/admin" + url.search, 303);
   }
-  const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC LIMIT 2000").bind(today(KEEP_DAYS)).all()).results;
+  const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC").bind(today(KEEP_DAYS)).all()).results;
   const blocked = new Set((await env.DB.prepare("SELECT net FROM blocked").all()).results.map(r => r.net));
   /* A key is a network code, or "dev:" and a device code */
   const button = key => {
@@ -279,12 +279,12 @@ async function admin(req, url, env) {
   const now = rows.filter(r => r.day === today());
   const all = (await env.DB.prepare("SELECT id, day, name, text, ver, lang, kind, status, reply FROM feedback ORDER BY id DESC LIMIT 200").all()).results;
   const open = all.filter(n => n.status !== "closed");
-  const tabs = [["problem", "Problems"], ["idea", "Ideas"], ["question", "Questions"], ["closed", "Closed"], ["usage", "Usage"]];
+  const tabs = [["problem", "Problems"], ["idea", "Ideas"], ["question", "Questions"], ["closed", "Closed"], ["stats", "Stats"], ["usage", "Usage"]];
   const inTab = k => k === "closed" ? all.filter(n => n.status === "closed") : open.filter(n => n.kind === k);
   const asked = url.searchParams.get("tab");
   /* Without a choice, the first group that has something waiting */
   const tab = tabs.some(([k]) => k === asked) ? asked : (["problem", "idea", "question"].find(k => inTab(k).length) || "problem");
-  const nav = tabs.map(([k, title]) => `<a href="/admin?tab=${k}"${k === tab ? ' class="on" aria-current="page"' : ""}><b>${k === "usage" ? new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size : inTab(k).length}</b>${title}</a>`).join("");
+  const nav = tabs.map(([k, title]) => `<a href="/admin?tab=${k}"${k === tab ? ' class="on" aria-current="page"' : ""}><b>${k === "usage" ? new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size : k === "stats" ? now.reduce((a, r) => a + r.n, 0) : inTab(k).length}</b>${title}</a>`).join("");
   const talk = new Map();
   for (const m of (await env.DB.prepare("SELECT fid, who, text FROM followups ORDER BY id").all()).results) talk.set(m.fid, [...(talk.get(m.fid) || []), m]);
   const extra = new Map((await env.DB.prepare("SELECT fid, device, ask FROM extras").all()).results.map(r => [r.fid, r]));
@@ -330,15 +330,6 @@ async function admin(req, url, env) {
     if (sort) list.sort((a, b) => (sort === "n" ? a.n - b.n : a[sort].localeCompare(b[sort])) * (dir === "asc" ? 1 : -1) || b.day.localeCompare(a.day) || b.n - a.n);
     /* The download gets the same rows as the table */
     if (url.searchParams.has("export")) return list;
-    /* Lookups per day for the last two weeks, following the network and device filters. Tap a day to pick it */
-    const series = [...Array(14)].map((_, i) => { const d = today(13 - i); return [d, sum(rows.filter(r => r.day === d && (!user || r.dev === user) && (!net || r.net === net)))]; });
-    const top = Math.max(1, ...series.map(([, n]) => n));
-    const chart = `<div class="card"><h3>Lookups per day</h3><svg class="chart" viewBox="0 0 322 132" role="img" aria-label="Lookups per day, last 14 days">` + series.map(([d, n], i) => {
-      const x = i * 23, h = n ? Math.max(3, Math.round(n / top * 92)) : 0, to = new URLSearchParams({ tab: "usage", day: d === day ? "" : d, net, user, sort, dir });
-      return `<a href="/admin?${esc(to.toString())}" aria-label="${d}: ${n}"><title>${d}: ${n}</title><rect x="${x}" y="0" width="23" height="132" fill="transparent"/>` +
-        (n ? `<rect x="${x + 3}" y="${112 - h}" width="17" height="${h}" rx="3" fill="#85b7eb"${day && d !== day ? ' opacity=".35"' : ""}/><text x="${x + 11.5}" y="${107 - h}">${n}</text>` : "") +
-        `<text x="${x + 11.5}" y="128" class="d">${d.slice(8)}</text></a>`;
-    }).join("") + `<line x1="0" x2="322" y1="112.5" y2="112.5" stroke="#444"/></svg></div>`;
     const save = `<a class="save" href="/admin?${esc(new URLSearchParams({ tab: "usage", day, net, user, sort, dir, export: "csv" }).toString())}" download>Download spreadsheet (CSV)</a>`;
     const head = columns.map(([k, title]) => {
       const on = (sort || "day") === k, next = on ? (dir === "asc" ? "desc" : "asc") : k === "net" || k === "dev" ? "asc" : "desc";
@@ -351,14 +342,100 @@ async function admin(req, url, env) {
       `<label>Day<select name="day" onchange="this.form.submit()">${options(days, day, "All", v => v.slice(5))}</select></label>` +
       `<label>Network<select name="net" onchange="this.form.submit()">${options(nets, net, "All", v => v.slice(0, 6))}</select></label>` +
       `<label>Device<select name="user" onchange="this.form.submit()">${options(users, user, "All", v => v.slice(0, 4))}</select></label></form>`;
-    const table = list.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))}${button(r.net)}</td><td>${esc(r.dev.slice(0, 4))}${r.dev === "-" ? "" : button("dev:" + r.dev)}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td></tr>`).join("");
+    const table = list.slice(0, 500).map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))}${button(r.net)}</td><td>${esc(r.dev.slice(0, 4))}${r.dev === "-" ? "" : button("dev:" + r.dev)}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td></tr>`).join("");
     const stats = day || user || net ? [[new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size, "users"], [sum(list), "lookups"], [new Set(list.map(r => r.day)).size, "active days"]]
       : [[new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size, "users today"], [sum(now), "lookups today"], [sum(list), "last 7 days"]];
-    return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` + chart +
-      `<div class="card"><table class="use">${table ? `<tr>${head}</tr>` + table : "<tr><td>No use</td></tr>"}</table></div>` + save +
+    return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` +
+      `<div class="card"><table class="use">${table ? `<tr>${head}</tr>` + table : "<tr><td>No use</td></tr>"}</table></div>` +
+      (list.length > 500 ? `<p class="none">Showing 500 of ${list.length} rows. The download has all of them.</p>` : "") + save +
       (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${n.startsWith("dev:") ? "Device " + esc(n.slice(4, 8)) : "Network " + esc(n.slice(0, 6))}</td><td>${button(n)}</td></tr>`).join("")}</table></div>` : "") +
       `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Network is a scrambled internet address, shared by everyone on the same Wi-Fi. Device is one phone or browser. Block under a network stops everyone on it. Block under a device stops that one on any network, until its browser data is cleared.</p>`;
   };
+  /* Graphs for a day or a range of days, grouped by day, device or network */
+  const stats = () => {
+    const q = url.searchParams, first = today(KEEP_DAYS), last = today();
+    const between = d => /^\d{4}-\d\d-\d\d$/.test(d || "") && d >= first && d <= last;
+    let from = between(q.get("from")) ? q.get("from") : today(6), to = between(q.get("to")) ? q.get("to") : last;
+    if (from > to) [from, to] = [to, from];
+    const picking = q.get("pick") === "1" && from === to;
+    const nets = [...new Set(rows.map(r => r.net))].sort(), users = [...new Set(rows.map(r => r.dev).filter(d => d !== "-"))].sort();
+    const net = nets.includes(q.get("net")) ? q.get("net") : "", user = users.includes(q.get("user")) ? q.get("user") : "";
+    const by = ["net", "dev"].includes(q.get("by")) ? q.get("by") : "day";
+    const kinds = by === "day" ? ["bars", "line"] : ["bars", "pie"], chart = kinds.includes(q.get("chart")) ? q.get("chart") : "bars";
+    const state = { tab: "stats", from, to, by, chart, net, user };
+    const link = change => "/admin?" + esc(new URLSearchParams({ ...state, ...change }).toString());
+    const sum = list => list.reduce((a, r) => a + r.n, 0), people = list => new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size;
+    const list = rows.filter(r => r.day >= from && r.day <= to && (!net || r.net === net) && (!user || r.dev === user));
+    const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+    const nice = d => months[d.slice(5, 7) - 1] + " " + Number(d.slice(8));
+    const step = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+    const days = [];
+    for (let d = from; d <= to; d = step(d, 1)) days.push(d);
+    const name = k => by === "net" ? k.slice(0, 6) : k === "-" ? "No code" : k.slice(0, 4);
+    const groups = by === "day" ? days.map(d => { const x = list.filter(r => r.day === d); return { key: d, n: sum(x), people: people(x) }; })
+      : [...new Set(list.map(r => r[by]))].map(k => ({ key: k, n: sum(list.filter(r => r[by] === k)) })).sort((a, b) => b.n - a.n);
+    /* The codes are only letters and digits, so nothing here can turn into a spreadsheet formula */
+    if (q.get("export") === "detail") return [["Day", "Network", "Device", "Lookups"], ...list.map(r => [r.day, r.net.slice(0, 6), r.dev === "-" ? "" : r.dev.slice(0, 4), r.n])];
+    if (q.get("export") === "summary") return by === "day" ? [["Day", "Lookups", "Devices"], ...groups.map(g => [g.key, g.n, g.people])]
+      : [[by === "net" ? "Network" : "Device", "Lookups", "From", "To"], ...groups.map(g => [name(g.key), g.n, from, to])];
+
+    const preset = (label, n) => `<a href="${link({ from: today(n), to: last })}"${from === today(n) && to === last ? ' class="on"' : ""}>${label}</a>`;
+    /* Calendar: tap a first day, then a last day. Weeks start on Sunday */
+    let cells = "";
+    for (let d = step(first, -new Date(first).getUTCDay()), end = step(last, 6 - new Date(last).getUTCDay()); d <= end; d = step(d, 1)) {
+      const label = Number(d.slice(8)) === 1 ? nice(d) : Number(d.slice(8));
+      const cls = d === from || d === to ? "end" : d > from && d < to ? "in" : "";
+      cells += !between(d) ? `<span class="off">${label}</span>`
+        : `<a class="${cls}" aria-label="${d}" href="${link(picking ? { from: d < from ? d : from, to: d < from ? from : d, cal: "1" } : { from: d, to: d, pick: "1", cal: "1" })}#cal">${label}</a>`;
+    }
+    const calendar = `<details id="cal" class="cal"${q.get("cal") ? " open" : ""}><summary>${from === to ? nice(from) : nice(from) + " – " + nice(to)} ▾</summary><div class="grid">` +
+      ["S", "M", "T", "W", "T", "F", "S"].map(x => `<b>${x}</b>`).join("") + cells + `</div><p>${picking ? "Now tap the last day, or keep just this one" : "Tap a first day, then a last day"}</p></details>`;
+    const opt = (values, chosen, label) => values.map(v => `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(label(v))}</option>`).join("");
+    const hidden = `<input type="hidden" name="tab" value="stats"><input type="hidden" name="from" value="${from}"><input type="hidden" name="to" value="${to}">`;
+    const select = (label, id, options) => `<label>${label}<select name="${id}" onchange="this.form.submit()">${options}</select></label>`;
+    const choices = `<form method="get" class="pairs">${hidden}` +
+      select("Group by", "by", opt(["day", "dev", "net"], by, v => ({ day: "Day", dev: "Device", net: "Network" })[v])) +
+      select("Chart", "chart", opt(kinds, chart, v => ({ bars: "Bars", line: "Line", pie: "Pie" })[v])) +
+      select("Network", "net", `<option value="">All</option>` + opt(nets, net, v => v.slice(0, 6))) +
+      select("Device", "user", `<option value="">All</option>` + opt(users, user, v => v.slice(0, 4))) + `</form>`;
+
+    /* Tap a day to see its devices. Tap a device or network to see its days */
+    const open = g => by === "day" ? link({ from: g.key, to: g.key, by: "dev" }) : link({ [by === "net" ? "net" : "user"]: g.key, by: "day" });
+    const can = g => g.key !== "" && g.key !== "-";
+    let graph = `<p class="none">No use in this selection</p>`;
+    if (sum(list) && by === "day") {
+      const top = Math.max(...groups.map(g => g.n)), w = 322 / groups.length, every = Math.ceil(groups.length / 8);
+      const pts = groups.map((g, i) => ({ ...g, i, x: i * w + w / 2, y: 112 - g.n / top * 92 }));
+      graph = `<svg class="chart" viewBox="0 0 322 132" role="img" aria-label="Lookups per day">` +
+        (chart === "line" ? `<polyline fill="none" stroke="#85b7eb" stroke-width="2" points="${pts.map(p => p.x + "," + p.y).join(" ")}"/>` : "") +
+        pts.map(p => `<a href="${open(p)}"><title>${nice(p.key)}: ${p.n}</title><rect x="${p.i * w}" y="0" width="${w}" height="132" fill="transparent"/>` +
+          (chart === "line" ? `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#85b7eb"/>` : p.n ? `<rect x="${p.x - Math.min(w * .36, 20)}" y="${p.y}" width="${Math.min(w * .72, 40)}" height="${112 - p.y}" rx="2" fill="#85b7eb"/>` : "") +
+          (p.n && (groups.length <= 10 || p.n === top) ? `<text x="${Math.min(Math.max(p.x, 10), 312)}" y="${p.y - 6}">${p.n}</text>` : "") +
+          (p.i % every ? "" : `<text class="d" x="${Math.min(Math.max(p.x, 14), 308)}" y="128">${groups.length > 7 ? Number(p.key.slice(8)) : nice(p.key)}</text>`) + `</a>`).join("") +
+        `<line x1="0" x2="322" y1="112.5" y2="112.5" stroke="#444"/></svg>`;
+    } else if (sum(list)) {
+      const total = sum(list), rest = groups.slice(5), colors = ["#378add", "#1d9e75", "#ef9f27", "#d4537e", "#7f77dd", "#878787"];
+      const parts = [...groups.slice(0, 5).map(g => ({ ...g, label: name(g.key) })), ...(rest.length ? [{ key: "", n: sum(rest), label: "Others" }] : [])]
+        .map((p, i) => ({ ...p, color: colors[i], share: p.n / total * 100 }));
+      const row = (p, inner) => can(p) ? `<a class="part" href="${open(p)}">${inner}</a>` : `<div class="part">${inner}</div>`;
+      if (chart === "pie") {
+        let at = 0;
+        graph = `<svg class="pie" viewBox="0 0 42 42" role="img" aria-label="Share of lookups"><g fill="none" stroke-width="10" transform="rotate(-90 21 21)">` +
+          parts.map(p => { const c = `<circle cx="21" cy="21" r="15.9155" stroke="${p.color}" stroke-dasharray="${p.share} ${100 - p.share}" stroke-dashoffset="${-at}"/>`; at += p.share; return can(p) ? `<a href="${open(p)}">${c}</a>` : c; }).join("") +
+          `</g></svg>` + parts.map(p => row(p, `<i style="background:${p.color}"></i><span>${esc(p.label)}</span><span>${p.n} · ${Math.round(p.share)}%</span>`)).join("");
+      } else graph = parts.map(p => row(p, `<span>${esc(p.label)}</span><u><s style="width:${p.n / parts.reduce((a, x) => Math.max(a, x.n), 1) * 100}%"></s></u><span>${p.n}</span>`)).join("");
+    }
+    const count = sum(list), who = people(list);
+    const save = (kind, label) => `<a class="save" href="${link({ export: kind })}" download>${label}</a>`;
+    return `<div class="presets">${preset("Today", 0)}${preset("7 days", 6)}${preset("30 days", 29)}</div>` + calendar + choices +
+      `<div class="stats two-up"><div><b>${count}</b>${count === 1 ? "lookup" : "lookups"}</div><div><b>${who}</b>${who === 1 ? "device" : "devices"}</div></div>` +
+      `<div class="card">${graph}</div><h2>Download spreadsheet (CSV)</h2><div class="pairs">${save("detail", "Detailed rows")}${save("summary", "Summary")}</div>`;
+  };
+  const wanted = url.searchParams.get("export");
+  if (wanted === "detail" || wanted === "summary") {
+    const csv = "\uFEFF" + stats().map(r => r.join(",")).join("\r\n");
+    return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="cinema-night-${wanted}-${today()}.csv"`, "Cache-Control": "no-store" } });
+  }
   if (url.searchParams.get("export") === "csv") {
     url.searchParams.set("tab", "usage");
     /* The codes are only letters and digits, so nothing here can turn into a spreadsheet formula */
@@ -382,10 +459,14 @@ table{border-collapse:collapse;width:100%}td{padding:4px;border-bottom:1px solid
 th{font-size:12px;font-weight:400;text-align:left;padding:0;border-bottom:1px solid #333}th a{display:block;padding:8px 4px;color:#999;text-decoration:none;white-space:nowrap}th[aria-sort] a{color:#85b7eb}.use td{white-space:nowrap;vertical-align:top;padding:8px 4px}.use td:last-child{text-align:left}.use button{display:block;height:34px;width:76px;padding:0;margin:4px 0 0;font-size:13px}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.filters label{font-size:12px;color:#999}.filters select{display:block;margin-top:4px;color:#eee;font-size:15px}select{height:40px;width:100%;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:0 8px;font:inherit}.theirs{border-left:3px solid #777;padding-left:8px}.card p small{display:block}
 .dev{display:block}.shot{display:block;max-width:100%;max-height:260px;margin:10px auto 8px;border-radius:8px}button.wide{width:100%;margin-top:8px}.card>.wide{display:block}form[id^=del]{display:none}
 h3{font-size:13px;font-weight:400;color:#999;margin:0 0 8px}.chart{display:block;width:100%;height:auto}.chart text{fill:#eee;font-size:10px;text-anchor:middle}.chart text.d{fill:#999}.save{display:flex;align-items:center;justify-content:center;height:40px;margin:0 0 12px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;text-decoration:none}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.presets a,.cal summary{display:flex;align-items:center;justify-content:center;height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;text-decoration:none}.presets a.on{background:#0c447c;border-color:#85b7eb}
+.cal{margin-bottom:8px;scroll-margin-top:100px}.cal summary{list-style:none}.cal summary::-webkit-details-marker{display:none}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center;font-size:13px}.grid>*{display:flex;align-items:center;justify-content:center;height:36px;color:#eee;text-decoration:none;font-weight:400;border-radius:6px}.grid b,.grid .off{color:#666}.grid a.in{background:#1d3550}.grid a.end{background:#0c447c}.cal p{margin:6px 0;text-align:center;font-size:12px;color:#999}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.pairs label{font-size:12px;color:#999}.pairs select{display:block;margin-top:4px;color:#eee;font-size:15px}.stats.two-up{grid-template-columns:1fr 1fr}
+.pie{display:block;width:150px;height:150px;margin:0 auto 10px}.part{display:flex;align-items:center;gap:8px;min-height:36px;color:#eee;text-decoration:none}.part span:first-of-type{width:64px}.part i{width:12px;height:12px;border-radius:3px}.part i~span:last-child{margin-left:auto;color:#999}.part u{flex:1;text-decoration:none}.part s{display:block;height:14px;border-radius:3px;background:#85b7eb;text-decoration:none}
 .gone{color:#ffb454;font-size:13px}.only button{width:100%;margin-top:8px}
 .none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
 <div class="top"><div><h1>Cinema Night · Admin</h1><nav>${nav}</nav></div></div>
-<main>${tab === "usage" ? usage() : requests()}</main></html>`,
+<main>${tab === "usage" ? usage() : tab === "stats" ? stats() : requests()}</main></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
