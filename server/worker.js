@@ -98,6 +98,11 @@ function route(url) {
     const params = { sort_by: "popularity.desc", include_adult: "false" };
     const take = (name, ok) => { const v = url.searchParams.get(name) || ""; if (ok.test(v)) params[name] = v; };
     take("with_genres", /^\d{1,6}$/);
+    take("watch_region", /^[A-Z]{2}$/);
+    take("with_watch_providers", /^\d{1,5}(\|\d{1,5}){0,39}$/);
+    take("with_watch_monetization_types", /^flatrate\|free\|ads$/);
+    take("with_runtime.lte", /^\d{2,3}$/);
+    take("vote_count.gte", /^\d{1,4}$/);
     take("primary_release_year", /^\d{4}$/);
     take("primary_release_date.gte", /^\d{4}-\d\d-\d\d$/);
     take("primary_release_date.lte", /^\d{4}-\d\d-\d\d$/);
