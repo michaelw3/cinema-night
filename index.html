@@ -101,6 +101,12 @@ dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-w
 .dbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 14px 24px}.dbody h2{font-size:14px;color:#aaa;margin:18px 0 6px}
 .mlist{list-style:none;margin:0;padding:8px 0}.mlist a.btn,.mlist button{width:100%;height:52px;justify-content:flex-start;gap:14px;border:0;background:none;font-size:15px}.mlist span{width:24px;text-align:center}
 #status:empty{display:none}#dstatus{margin:0;padding:8px 14px;background:#0c447c;font-size:13px}#dstatus:empty{display:none}
+.cal{margin-top:6px;border:1px solid #444;border-radius:12px;padding:8px}
+.calhead{display:flex;align-items:center;text-align:center}.calhead b{flex:1}
+.cal button{height:40px;min-width:0;padding:0;border:0;border-radius:20px;background:none;color:#f2f2f2}.cal button.calnav{width:40px;flex:none}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.calgrid span{color:#aaa;font-size:12px;padding:4px 0}
+.cal button.today{box-shadow:inset 0 0 0 1px #5aa9ff}.cal button.on{background:#5aa9ff;color:#08203a;font-weight:700}.cal button:disabled{opacity:.3}
+.calfoot{display:flex;align-items:center;gap:8px;margin-top:8px}.calfoot b{flex:1}.cal input.caltime{width:auto;flex:none}
 </style>
 </head>
 <body>
@@ -114,7 +120,7 @@ dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-w
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.19.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.20.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -144,7 +150,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Previous month":"החודש הקודם","Next month":"החודש הבא","Time":"שעה","No date yet":"עוד אין תאריך","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -508,6 +514,37 @@ async function addById(id){
 
 /* local calendar day, not UTC */
 const day=(ago=0)=>{const t=new Date();t.setDate(t.getDate()-ago);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+/* Month calendar for picking a date and time. The value lives in a hidden input as YYYY-MM-DDTHH:MM */
+const calMonth={};
+const calLoc=()=>LANG==="he"?"he-IL":"en-GB";
+const calKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function calBody(id,value,time){
+ const past=id==="date",[date,hm]=value.split("T"),today=calKey(new Date()),month=calMonth[id]||(date||today).slice(0,7);
+ const [y,mo]=month.split("-").map(Number),first=new Date(y,mo-1,1),count=new Date(y,mo,0).getDate();
+ const names=Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(calLoc(),{weekday:LANG==="he"?"narrow":"short"}));
+ const arrow=(step,label,path,off)=>`<button type="button" class="calnav" data-calmove="${step}" aria-label="${t(label)}" ${off?"disabled":""}><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+ const days=Array.from({length:count},(_,i)=>{const d=new Date(y,mo-1,i+1),k=calKey(d);
+  return `<button type="button" data-calday="${k}" class="${k===date?"on":""}${k===today?" today":""}" aria-pressed="${k===date}" aria-label="${d.toLocaleDateString(calLoc(),{weekday:"long",day:"numeric",month:"long"})}" ${k!==date&&(past?k>today:k<today)?"disabled":""}>${i+1}</button>`}).join("");
+ return `<div class="calhead">${arrow(-1,"Previous month","M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z",!past&&month<=today.slice(0,7))}<b>${first.toLocaleDateString(calLoc(),{month:"long",year:"numeric"})}</b>${arrow(1,"Next month","M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",past&&month>=today.slice(0,7))}</div>
+ <div class="calgrid">${names.map(n=>`<span>${n}</span>`).join("")}${"<i></i>".repeat(first.getDay())}${days}</div>
+ ${past?"":`<div class="calfoot"><b class="${date?"gold":"g"}">${date?new Date(date+"T12:00").toLocaleDateString(calLoc(),{weekday:"long",day:"numeric",month:"long"}):t("No date yet")}</b><input type="time" class="caltime" aria-label="${t("Time")}" value="${esc(hm||time||"20:00")}"></div>`}`;
+}
+const calendar=(id,value,clearable)=>(delete calMonth[id],`<div class="cal" ${clearable?"data-clearable":""}><input hidden id="${id}" value="${esc(value)}"><div class="calbody">${calBody(id,value)}</div></div>`);
+function paintCal(box,time){const i=box.querySelector("input[hidden]");box.querySelector(".calbody").innerHTML=calBody(i.id,i.value,time||box.querySelector(".caltime")?.value)}
+document.addEventListener("click",e=>{
+ const b=e.target.closest(".cal button");if(!b)return;
+ const box=b.closest(".cal"),i=box.querySelector("input[hidden]"),time=box.querySelector(".caltime")?.value||"20:00";
+ if(b.dataset.calmove){const [y,mo]=(calMonth[i.id]||(i.value||calKey(new Date())).slice(0,7)).split("-").map(Number);calMonth[i.id]=calKey(new Date(y,mo-1+Number(b.dataset.calmove),1)).slice(0,7);paintCal(box);return}
+ const day=b.dataset.calday;
+ if(i.id==="date"){setDate(day);return}
+ i.value=box.hasAttribute("data-clearable")&&i.value.startsWith(day)?"":day+"T"+time;
+ calMonth[i.id]=day.slice(0,7);paintCal(box,time);box.querySelector(`[data-calday="${day}"]`).focus({preventScroll:true});
+});
+document.addEventListener("change",e=>{
+ if(!e.target.matches(".caltime"))return;
+ const i=e.target.closest(".cal").querySelector("input[hidden]");
+ if(i.value&&e.target.value)i.value=i.value.slice(0,10)+"T"+e.target.value;
+});
 const dayLabel=v=>v?new Date(v+"T12:00").toLocaleDateString(LANG==="he"?"he-IL":"en-GB",{day:"numeric",month:"short",year:"numeric"}):t("no date");
 function markWatched(m){if(!m.watched){m.watched=true;m.date=m.prev?m.prev.date:day()}}
 function setDate(v){current().date=v;save();$("#datedlg").close();redraw()}
@@ -518,7 +555,7 @@ function viewMovie(uid){
  const where=d?[["Stream",d.stream],["Rent",d.rent],["Buy",d.buy]].filter(x=>x[1].length).map(x=>`<p class="g">${t(x[0])}</p><div class="row">${chips(x[1])}</div>`).join(""):"";
  const act=(k,label,on)=>`<button data-panel="${k}" class="${on||panel===k?"on":""}" aria-expanded="${panel===k}">${label}</button>`;
  const panels={
-  remind:`<input type="datetime-local" id="when" aria-label="${t("Reminder date and time")}" value="${esc(m.remind||(()=>{const t=new Date(Date.now()+864e5);t.setHours(20,0,0,0);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16)})())}">
+  remind:`${calendar("when",m.remind||(()=>{const t=new Date(Date.now()+864e5);t.setHours(20,0,0,0);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16)})())}
    <div class="${m.remind?"g2":""}" style="margin-top:8px"><button data-remind style="width:100%">${t(NATIVE?"Set reminder":"Add to calendar")}</button>${m.remind?`<button data-unremind>${t("Clear")}</button>`:""}</div>
    ${m.remind?`<p class="g">${t(NATIVE?"Reminder set for {d}.":"Set for {d}. Clearing it here does not remove the calendar event.",{d:when(m.remind)})}</p>`:""}`,
   rate:`<div class="g4">${Object.entries(RATINGS).map(([k,v])=>`<button data-rate="${k}" class="${m.rating===k?"on":""}" aria-pressed="${m.rating===k}">${t(v)}</button>`).join("")}</div>
@@ -549,7 +586,7 @@ function viewMovie(uid){
  <h2>${t("Main cast")}</h2>${d.cast.map(c=>`<div class="person">${poster(c.photo,c.name)}<div>${esc(c.name)}<p class="g">${esc(c.as)}</p></div></div>`).join("")||`<p class="g">${t("Not listed yet.")}</p>`}
  <h2>${t("Reviews")}</h2>${d.reviews.map(r=>`<div class="box"><p class="gold">${r.stars?"★ "+Number(r.stars)+"/10 · ":""}<span class="g">${esc(r.who)}</span></p><p class="g" dir="auto" style="white-space:pre-wrap">${esc(r.text)}</p></div>`).join("")||`<p class="g">${t("No reviews on TMDB yet.")}</p>`}`:""}
  <div class="g2" style="margin-top:24px"><button data-archive>${t(m.archived?"Restore":"Archive")}</button><button class="danger" data-delete>${t("Delete")}</button></div>
- <dialog id="datedlg"><b>${t("When did you watch it?")}</b><div class="g2" style="margin:12px 0 8px"><button data-day="${day()}">${t("Today")}</button><button data-day="${day(1)}">${t("Yesterday")}</button></div><input type="date" id="date" aria-label="${t("Pick a date")}" max="${day()}" value="${esc(m.date||"")}" style="width:100%;box-sizing:border-box"><div class="g2" style="margin-top:8px"><button data-day="">${t("No date")}</button><button data-closedate>${t("Cancel")}</button></div></dialog>
+ <dialog id="datedlg"><b>${t("When did you watch it?")}</b><div class="g2" style="margin:12px 0 8px"><button data-day="${day()}">${t("Today")}</button><button data-day="${day(1)}">${t("Yesterday")}</button></div>${calendar("date",m.date||"")}<div class="g2" style="margin-top:8px"><button data-day="">${t("No date")}</button><button data-closedate>${t("Cancel")}</button></div></dialog>
 <dialog id="confirm"><b>${t("Delete “{t}”?",{t:esc(title)})}</b><p class="g">${t("Your rating and notes are deleted too. This can't be undone.")}</p><div class="g2"><button data-cancel>${t("Cancel")}</button><button class="solid" data-confirm>${t("Delete")}</button></div></dialog>`;
 }
 
@@ -612,7 +649,7 @@ async function nightCall(id,body){
 }
 const nightDate=v=>v?new Date(v).toLocaleString(LANG==="he"?"he-IL":"en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 const nightFields=n=>`<input id="ntitle" dir="auto" maxlength="60" placeholder="${t("Name, e.g. Friday movie")}" aria-label="${t("Name of the night")}" value="${esc(n.title||"")}">
- <input id="nwhen" type="datetime-local" aria-label="${t("Date and time")}" value="${esc(n.when||"")}" style="margin-top:8px;width:100%">
+ <div class="g" style="margin-top:8px">${t("Date and time")}</div>${calendar("nwhen",n.when||"",true)}
  <input id="nplace" dir="auto" maxlength="80" placeholder="${t("Place")}" aria-label="${t("Place")}" value="${esc(n.place||"")}" style="margin-top:8px">`;
 const nameField=()=>`<input id="nname" dir="auto" maxlength="30" placeholder="${t("Your name")}" aria-label="${t("Your name")}" value="${esc(stored(NAME,""))}" style="margin-top:8px">`;
 /* Why the app looks limited without a key. Gone once search without a key is allowed */
@@ -691,6 +728,7 @@ function drawNight(){
    :`<button class="wide" data-night="leave">${t("Leave this movie night")}</button>`}`;
  }
  for(const id in typed){const e=document.getElementById(id);if(e)e.value=typed[id]}
+ document.querySelectorAll("#app .cal").forEach(c=>paintCal(c,c.querySelector("input[hidden]").value.split("T")[1]));
  if(focus&&typed[focus]!==undefined)document.getElementById(focus)?.focus({preventScroll:true});
 }
 /* Suggest: from your own list, and from TMDB if search is available */
@@ -1032,7 +1070,7 @@ new MutationObserver(barTitle).observe($("#app"),{childList:true,subtree:true,ch
 let moved=0;addEventListener("hashchange",()=>moved++);
 /* Swiping in from the side opens the menu. The very edge is Android's own back gesture, so the area is wider */
 let pull=null;
-addEventListener("touchstart",e=>{const x=e.touches[0].clientX,side=LANG==="he"?innerWidth-x:x;pull=side<90&&!document.querySelector("dialog[open]")&&!e.target.closest("input,select,textarea,.tabs")?[x,e.touches[0].clientY]:null},{passive:true});
+addEventListener("touchstart",e=>{const x=e.touches[0].clientX,side=LANG==="he"?innerWidth-x:x;pull=side<90&&!document.querySelector("dialog[open]")&&!e.target.closest("input,select,textarea,.cal,.tabs")?[x,e.touches[0].clientY]:null},{passive:true});
 addEventListener("touchmove",e=>{if(!pull)return;const dx=(e.touches[0].clientX-pull[0])*(LANG==="he"?-1:1),dy=Math.abs(e.touches[0].clientY-pull[1]);
  if(dy>40)pull=null;else if(dx>55){pull=null;openDrawer("menu")}},{passive:true});
 /* A tap outside, or a swipe toward the edge, closes it */
@@ -1177,7 +1215,6 @@ document.addEventListener("change",async e=>{
  if(t.id==="tgenre"){tGenre=t.value;search()}
  if(t.id==="tyear"){tYear=t.value;search()}
  if(t.id==="country"){S.regionSet=!!t.value;save();if(t.value)await setRegion(t.value);else{redraw();await detectCountry()}}
- if(t.id==="date"){setDate(t.value)}
  if(t.id==="imp"&&t.files[0]){
   try{const data=JSON.parse(await t.files[0].text());
    if(!Array.isArray(data.movies)||!data.movies.every(m=>m&&typeof m.uid==="string"&&typeof m.title==="string"))throw 0;
