@@ -22,6 +22,8 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.23.1 (patch): streaming country and services have their own page in the menu.
 - 0.24.0 (minor): tap a streaming service on a movie to look for it there; filters behind one button; search your list by actor, director, genre or plot.
 - 0.25.0 (minor): movie nights have an events list and a Create button, an address search with Waze and Google Maps, a summary at the top, and people the host adds by name.
+- 0.26.0 (minor): Pick for tonight folds away; search and filter suggestions by genre, actor, streaming, rent or your list.
+- 0.27.0 (minor): pick the place of a movie night on a map.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
