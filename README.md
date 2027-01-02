@@ -44,6 +44,7 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.41.0 (minor): users can remove their requests; the owner keeps a copy until deleting it.
 - 0.41.1 (patch): Pick for tonight matches only the genres shown on the movie card.
 - 0.42.0 (minor): Pick for tonight can also pick movies that are not on your list.
+- 0.43.0 (minor): the tonight pick shows how well it matches your ratings; outside picks follow your taste.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
