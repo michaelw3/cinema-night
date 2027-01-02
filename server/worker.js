@@ -42,7 +42,8 @@ async function setup(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS usage (day TEXT, net TEXT, dev TEXT, n INTEGER, PRIMARY KEY (day, net, dev)) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS blocked (net TEXT PRIMARY KEY) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (id TEXT PRIMARY KEY, data TEXT, day TEXT) WITHOUT ROWID"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS nights (id TEXT PRIMARY KEY, data TEXT, ver INTEGER, day TEXT) WITHOUT ROWID")
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS nights (id TEXT PRIMARY KEY, data TEXT, ver INTEGER, day TEXT) WITHOUT ROWID"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, day TEXT, name TEXT, text TEXT, ver TEXT, lang TEXT, kind TEXT, status TEXT, reply TEXT, token TEXT)")
   ]);
   ready = true;
 }
@@ -108,6 +109,46 @@ function route(url) {
   return null;
 }
 
+/* Feedback from the app. Also sent to the owner's Telegram if TG_TOKEN and TG_CHAT are set */
+async function feedback(req, url, env, text) {
+  if (Number(req.headers.get("Content-Length")) > 6000) return text("Too big", 413);
+  let b;
+  try { const raw = await req.text(); if (raw.length > 6000) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
+  const message = String(b?.text ?? "").trim().slice(0, 1000);
+  if (!message) return text("Write something first.", 400);
+  const no = await count(req, url, env);
+  if (no) return text(no[1], no[0]);
+  if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE day = ?").bind(today()).first()).n >= 100) return text("Too much feedback today. Try again tomorrow.", 429);
+  const name = clip(b.name, 80), ver = clip(b.ver, 12), lang = clip(b.lang, 5);
+  const kind = ["problem", "idea", "question"].includes(b.kind) ? b.kind : "idea";
+  /* Only a scrambled form of the sender's key is kept */
+  const token = /^[a-z0-9]{20,64}$/.test(b.key) ? await sha256(b.key) : "";
+  await env.DB.prepare("INSERT INTO feedback (day, name, text, ver, lang, kind, status, reply, token) VALUES (?, ?, ?, ?, ?, ?, 'new', '', ?)").bind(today(), name, message, ver, lang, kind, token).run();
+  await env.DB.prepare("DELETE FROM feedback WHERE day < ?").bind(today(365)).run();
+  if (env.TG_TOKEN && env.TG_CHAT) {
+    try {
+      await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: env.TG_CHAT, text: "Cinema Night " + kind + " (" + ver + ", " + lang + ")\n" + (name ? "From: " + name + "\n" : "") + "\n" + message }) });
+    } catch (e) {} // it is saved either way
+  }
+  return text("ok", 200);
+}
+
+/* The status and answer for the requests this phone sent */
+async function feedbackStatus(req, env, text) {
+  if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
+  if (Number(req.headers.get("Content-Length")) > 3000) return text("Too big", 413);
+  let keys;
+  try { keys = JSON.parse(await req.text()).keys.filter(k => /^[a-z0-9]{20,64}$/.test(k)).slice(0, 20); } catch (e) { return text("Bad request", 400); }
+  await setup(env);
+  const out = [];
+  for (const key of keys) {
+    const row = await env.DB.prepare("SELECT status, reply FROM feedback WHERE token = ?").bind(await sha256(key)).first();
+    out.push({ key, status: row?.status || "gone", reply: row?.reply || "" });
+  }
+  return text(JSON.stringify(out), 200);
+}
+
 async function admin(req, url, env) {
   const ask = () => new Response("Password needed", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Cinema Night admin"' } });
   const auth = req.headers.get("Authorization") || "";
@@ -119,6 +160,17 @@ async function admin(req, url, env) {
   if (req.method === "POST") {
     if (req.headers.get("Origin") !== url.origin) return new Response("Not allowed", { status: 403 });
     const f = await req.formData(), net = String(f.get("net"));
+    const what = f.get("do"), id = Number(f.get("id")), reply = String(f.get("reply") ?? "").trim().slice(0, 1000);
+    if (["reply", "close", "reopen", "delfb"].includes(what)) {
+      if (what === "delfb") await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
+      else {
+        /* A typed reply is saved with Reply and with Close */
+        if (reply) await env.DB.prepare("UPDATE feedback SET reply = ?, status = 'answered' WHERE id = ?").bind(reply, id).run();
+        if (what === "close") await env.DB.prepare("UPDATE feedback SET status = 'closed' WHERE id = ?").bind(id).run();
+        if (what === "reopen") await env.DB.prepare("UPDATE feedback SET status = CASE WHEN reply = '' THEN 'new' ELSE 'answered' END WHERE id = ?").bind(id).run();
+      }
+      return Response.redirect(url.origin + "/admin", 303);
+    }
     await env.DB.prepare(f.get("do") === "block" ? "INSERT OR IGNORE INTO blocked VALUES (?)" : "DELETE FROM blocked WHERE net = ?").bind(net).run();
     return Response.redirect(url.origin + "/admin", 303);
   }
@@ -126,9 +178,21 @@ async function admin(req, url, env) {
   const blocked = new Set((await env.DB.prepare("SELECT net FROM blocked").all()).results.map(r => r.net));
   const button = (net, what) => `<form method="post"><input type="hidden" name="net" value="${esc(net)}"><button name="do" value="${what}">${what === "block" ? "Block" : "Unblock"}</button></form>`;
   const now = rows.filter(r => r.day === today());
+  const all = (await env.DB.prepare("SELECT id, day, name, text, ver, lang, kind, status, reply FROM feedback ORDER BY id DESC LIMIT 200").all()).results;
+  const act = (what, label) => `<button name="do" value="${what}">${label}</button>`;
+  const note = n => `<form method="post" class="note"><input type="hidden" name="id" value="${Number(n.id)}"><small>${esc(n.day)} · ${esc(n.ver)} · ${esc(n.lang)}${n.name ? " · " + esc(n.name) : ""} · ${esc(n.status)}</small><p dir="auto">${esc(n.text)}</p>` +
+    (n.status === "closed" ? (n.reply ? `<p dir="auto">Reply: ${esc(n.reply)}</p>` : "") + act("reopen", "Reopen") + " " + act("delfb", "Delete")
+      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply">${esc(n.reply)}</textarea>${act("reply", "Reply")} ${act("close", "Close")}`) + "</form>";
+  const open = all.filter(n => n.status !== "closed"), closed = all.filter(n => n.status === "closed");
+  const notes = [["problem", "Problems"], ["idea", "Ideas"], ["question", "Questions"]].map(([k, title]) => {
+    const list = open.filter(n => n.kind === k);
+    return `<h3>${title} (${list.length})</h3>${list.map(note).join("") || "<p>Nothing open</p>"}`;
+  }).join("") + `<details><summary>Closed (${closed.length})</summary>${closed.map(note).join("")}</details>`;
   const table = rows.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinema Night usage</title>
-<style>body{font:15px system-ui;margin:16px;background:#16161a;color:#eee}table{border-collapse:collapse;width:100%}td{padding:6px;border-bottom:1px solid #333}.hot{color:#ffb454}form{display:inline}</style>
+<style>body{font:15px system-ui;margin:16px;background:#16161a;color:#eee}table{border-collapse:collapse;width:100%}td{padding:6px;border-bottom:1px solid #333}.hot{color:#ffb454}form{display:inline}.note{border-bottom:1px solid #333;padding:8px 0}.note p{white-space:pre-wrap;margin:4px 0}.note{display:block}textarea{width:100%;box-sizing:border-box;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:inherit}button{height:36px;margin:6px 0;min-width:80px;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;font:inherit}</style>
+<h2>Requests</h2>
+${notes}
 <h2>Today: ${now.length} users, ${now.reduce((a, r) => a + r.n, 0)} lookups</h2>
 <p>⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Names are network / device codes.</p>
 <table>${table || "<tr><td>No use yet</td></tr>"}</table>
@@ -170,6 +234,25 @@ function details(d, b) {
   d.lat = point ? b.lat : null; d.lon = point ? b.lon : null;
 }
 
+/* A movie as the app sends it, cleaned. Null if it is not one */
+const asMovie = (x, by) => Number.isInteger(x?.id) && x.id >= 1 && clip(x.title, 200) ? { id: x.id, title: clip(x.title, 200), year: clip(x.year, 4), runtime: whole(x.runtime, 1, 900, 0), poster: /^\/[\w.-]+$/.test(x.poster || "") ? x.poster : "", by, votes: [] } : null;
+
+/* When only the host chooses, every movie of the night is in the lineup */
+function hostLineup(d) {
+  const ids = d.movies.map(m => m.id);
+  d.lineup = [...(d.lineup || []).filter(v => ids.includes(v)), ...ids.filter(v => !(d.lineup || []).includes(v))];
+  d.winner = d.lineup[0] || null;
+}
+
+/* Who chooses. Changing it opens voting again, or puts everything suggested into the lineup */
+function setMode(d, mode) {
+  if (mode !== "host" && mode !== "vote") return;
+  const was = d.mode || "vote";
+  d.mode = mode;
+  if (mode === "host") hostLineup(d);
+  else if (was === "host") { d.winner = null; d.lineup = []; }
+}
+
 /* Changes the night. Returns an error message if that is not allowed. */
 function change(d, me, b, hash) {
   const host = me && me.id === d.host;
@@ -194,17 +277,22 @@ function change(d, me, b, hash) {
   };
   if (b.do === "rsvp") me.rsvp = ["yes", "no"].includes(b.v) ? b.v : "";
   else if (b.do === "suggest") {
-    const x = b.movie || {};
-    if (d.winner) return "Voting is closed.";
-    if (!Number.isInteger(x.id) || x.id < 1 || !clip(x.title, 200)) return "Not a movie.";
+    const added = asMovie(b.movie, me.id);
+    if (d.mode === "host") { if (!host) return "The host chooses the movies."; }
+    else if (d.winner) return "Voting is closed.";
+    if (!added) return "Not a movie.";
     if (movie) return "Already suggested.";
-    if (d.movies.filter(m => m.by === me.id).length >= d.maxSuggest) return "You have no suggestions left.";
+    if (d.mode !== "host" && d.movies.filter(m => m.by === me.id).length >= d.maxSuggest) return "You have no suggestions left.";
     if (d.movies.length >= 40) return "The list is full.";
-    d.movies.push({ id: x.id, title: clip(x.title, 200), year: clip(x.year, 4), runtime: whole(x.runtime, 1, 900, 0), poster: /^\/[\w.-]+$/.test(x.poster || "") ? x.poster : "", by: me.id, votes: [] });
+    d.movies.push(added);
+    if (d.mode === "host") hostLineup(d);
   } else if (b.do === "unsuggest") {
-    if (d.winner) return "Voting is closed.";
+    if (d.mode === "host") { if (!host) return "Only the host can do that."; }
+    else if (d.winner) return "Voting is closed.";
     if (movie && (host || movie.by === me.id)) d.movies = d.movies.filter(m => m !== movie);
+    if (d.mode === "host") hostLineup(d);
   } else if (b.do === "vote") {
+    if (d.mode === "host") return "The host chooses the movies.";
     if (d.winner) return "Voting is closed.";
     if (!movie) return null;
     if (movie.votes.includes(me.id)) movie.votes = movie.votes.filter(v => v !== me.id);
@@ -241,14 +329,16 @@ function change(d, me, b, hash) {
     d.maxVotes = whole(b.maxVotes, 0, 20, d.maxVotes);
     d.count = whole(b.count, 1, 40, d.count || 1);
     d.gap = whole(b.gap, 0, 60, d.gap ?? 10);
+    setMode(d, b.mode);
   } else if (b.do === "pick") { if (movie) { d.winner = movie.id; d.lineup = [movie.id]; } }
   else if (b.do === "lineup") {
     /* The movies of the night, in viewing order. Setting it closes voting */
     const ids = [...new Set(Array.isArray(b.ids) ? b.ids : [])].filter(v => d.movies.some(m => m.id === v));
     if (!ids.length) return "The lineup is empty.";
     d.lineup = ids; d.winner = ids[0];
+    if (d.mode === "host") d.movies = d.movies.filter(m => ids.includes(m.id));
   }
-  else if (b.do === "reopen") { d.winner = null; d.lineup = []; }
+  else if (b.do === "reopen") { if (d.mode !== "host") { d.winner = null; d.lineup = []; } }
   else if (b.do === "kick") { if (b.id !== me.id) drop(b.id); }
   else return "Unknown action.";
   return null;
@@ -263,9 +353,9 @@ function view(d, me) {
 }
 
 async function night(req, url, id, env, text) {
-  if (Number(req.headers.get("Content-Length")) > 4000) return text("Too big", 413);
+  if (Number(req.headers.get("Content-Length")) > 12000) return text("Too big", 413);
   let b;
-  try { const raw = await req.text(); if (raw.length > 4000) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
+  try { const raw = await req.text(); if (raw.length > 12000) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
   if (!b || !/^[a-z0-9]{20,64}$/.test(b.token)) return text("Bad request", 400);
   /* Looking is free; changing counts against the daily limit */
   if (b.do === "get") { if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests. Try again in a minute.", 429); await setup(env); }
@@ -280,6 +370,9 @@ async function night(req, url, id, env, text) {
     const me = { id: random(6), name, h: hash, rsvp: "yes" };
     const d = { host: me.id, maxSuggest: 2, maxVotes: 0, winner: null, count: 1, gap: 10, lineup: [], members: [me], movies: [], items: [], chat: [] };
     details(d, b);
+    /* Movies the host picked on their list before creating the night */
+    for (const x of (Array.isArray(b.movies) ? b.movies : []).slice(0, 20)) { const m = asMovie(x, me.id); if (m && !d.movies.some(v => v.id === m.id)) d.movies.push(m); }
+    setMode(d, b.mode);
     const key = random(16);
     await env.DB.prepare("INSERT INTO nights VALUES (?, ?, 1, ?)").bind(key, JSON.stringify(d), today()).run();
     return text(JSON.stringify({ id: key, ver: 1, ...view(d, me) }), 200);
@@ -325,6 +418,14 @@ export default {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
         if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
         return text(req.cf?.country || "", 200);
+      }
+      if (req.method === "POST" && url.pathname === "/api/feedback/status") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        return await feedbackStatus(req, env, text);
+      }
+      if (req.method === "POST" && url.pathname === "/api/feedback") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        return await feedback(req, url, env, text);
       }
       const n = url.pathname.match(/^\/api\/night(?:\/([a-z0-9]{16}))?$/);
       if (n && req.method === "POST") {

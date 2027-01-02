@@ -25,6 +25,12 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.26.0 (minor): Pick for tonight folds away; search and filter suggestions by genre, actor, streaming, rent or your list.
 - 0.27.0 (minor): pick the place of a movie night on a map.
 - 0.27.1 (patch): long movie titles and addresses wrap inside their buttons.
+- 0.28.0 (minor): open a movie from a movie night to read about it and watch the trailer; Pick is now called Final choice.
+- 0.29.0 (minor): start a movie night from movies selected on your list; nights where only the host chooses the movies.
+- 0.30.0 (minor): help updated in English and Hebrew.
+- 0.30.1 (patch): streaming buttons are on the Nights event card, for the final choice only.
+- 0.31.0 (minor): offers to install the app on the first visit, and from the menu while it is not installed.
+- 0.32.0 (minor): feedback with type, status and replies; managed on the admin page, optionally announced on Telegram.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.

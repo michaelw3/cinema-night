@@ -78,7 +78,7 @@ dialog{overscroll-behavior:contain}
 .bar select#listsel{flex:1;width:auto;min-width:0}
 .bar.two select{flex:1;width:auto;min-width:0}
 #selbar{position:fixed;left:0;right:0;bottom:52px;z-index:4;background:#1e1e24;border-top:1px solid #444;padding:8px 12px}#selbar[hidden]{display:none}
-#selbar div{display:flex;gap:8px}#selbar button{flex:1;margin:0}
+#selbar div{display:grid;grid-template-columns:1fr 1fr;gap:8px}#selbar div>:last-child:nth-child(odd){grid-column:1/-1}#selbar button{margin:0}
 .pick{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #2c2c33}.pick input{width:22px;height:22px;flex:0 0 auto}.pick .poster{width:44px;height:66px}
 .titlebar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.titlebar h1{margin:0}.titlebar a{width:36px;height:36px;border-radius:50%;padding:0;font-weight:600}
 b svg.tag{margin-left:0;margin-inline-start:6px}.seen{text-align:start}
@@ -131,6 +131,12 @@ dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-w
 /* Long text wraps inside its button instead of spilling out */
 button.wide,a.btn.wide,.bring button{height:auto;min-height:44px;padding-block:8px;white-space:normal;min-width:0;overflow-wrap:anywhere}
 button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.choice .poster{flex:none;width:40px;height:60px;font-size:13px}.choice>span{flex:1;min-width:0}.choice small{display:block;margin-top:2px}
+.mini a.open{color:inherit;text-decoration:none;display:block;flex:none}.mini div>a.open small{display:block;color:#85b7eb;font-size:13px;margin:4px 0}
+.chosen{display:flex;gap:8px;overflow-x:auto;margin:4px 0 8px}.chosen div{flex:none;width:64px}.chosen .poster{width:64px;height:96px}.chosen small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event .finalpick{margin:8px 0 0}.event .finalpick>b{display:block;font-size:14px}.watch{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}.watch a.btn{height:36px;font-size:13px}
+#installdlg{text-align:center}#installdlg img{border-radius:12px}
+.fb select,.fb textarea,.fb input{width:100%;box-sizing:border-box;margin:0 0 8px}.fb textarea{height:auto;resize:vertical}
+.sent p{margin:0 0 6px}.sent p:first-child{display:flex;justify-content:space-between;gap:8px}.sent .answer{border-inline-start:3px solid #85b7eb;padding-inline-start:8px}
 #svc{padding:16px}#svc[open]{display:flex;flex-direction:column;overflow:hidden}#svc>*{flex:none}#svc>.tiles{flex:0 1 auto;min-height:0;overflow:auto;grid-auto-rows:48px}#svc>*{margin:0 0 8px}#svc>:last-child{margin:0}#svc .tiles{margin:12px 0 8px}#svc .wide{margin:0 0 8px}#svc .g2{margin:0}
 .cal button{border-radius:8px}
 [dir=rtl] .clamp{text-align:right}
@@ -138,7 +144,7 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 </head>
 <body>
 <main><div id="status" aria-live="polite"></div><div id="app"></div></main>
-<dialog id="peek"></dialog><dialog id="svc"></dialog><dialog id="choose"></dialog><dialog id="lists"></dialog><dialog id="mapdlg"></dialog><div id="selbar" hidden></div>
+<dialog id="peek"></dialog><dialog id="svc"></dialog><dialog id="choose"></dialog><dialog id="lists"></dialog><dialog id="mapdlg"></dialog><dialog id="installdlg"></dialog><div id="selbar" hidden></div>
 <nav><a href="#/list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg><span>My movies</span></a><a href="#/foryou"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>For you</span></a><a href="#/nights"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Nights</span></a><a href="#/archive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg><span>Archive</span></a></nav>
 <header id="appbar"><button type="button" id="menubtn" data-menu="menu" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button><button type="button" id="upbtn" data-up aria-label="Back"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><b id="bartitle" dir="auto"></b></header><dialog id="drawer" class="side"></dialog>
 <script>
@@ -147,7 +153,7 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.27.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.32.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -177,7 +183,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Previous month":"החודש הקודם","Next month":"החודש הבא","Time":"שעה","Pick for tonight":"מה רואים הערב","Any length":"בכל אורך","Up to {h} hours":"עד {h} שעות","Only on my services":"רק בשירותים שלי","Choose your streaming services":"בחרו את שירותי הסטרימינג שלכם","Pick a movie":"בחרו לי סרט","Pick another":"סרט אחר","No unwatched movie fits. Try changing the choices.":"אין סרט שטרם נצפה שמתאים. נסו לשנות את הבחירות.","My streaming services":"שירותי הסטרימינג שלי","Tap the ones you have.":"סמנו את מה שיש לכם.","The services show up once your movies have streaming details.":"השירותים יופיעו כשלסרטים שלכם יהיו פרטי סטרימינג.","My services":"השירותים שלי","Length":"אורך","Pick on map":"בחירה על המפה","Move the map so the pin is on the spot.":"הזיזו את המפה כך שהסיכה תהיה על המקום.","Use this spot":"בחירת המקום","My location":"המיקום שלי","Zoom in":"הגדלה","Zoom out":"הקטנה","Could not get your location.":"לא הצלחנו לקבל את המיקום.","All actors":"כל השחקנים","Actor":"שחקן","Search suggestions…":"חיפוש בהצעות…","Create a night":"יצירת מפגש","No movie nights yet.":"עדיין אין מפגשים.","Place name, e.g. Dana's home":"שם המקום, למשל הבית של דנה","Address":"כתובת","Find":"חיפוש","No address found. It is saved as typed.":"לא נמצאה כתובת. היא תישמר כמו שנכתבה.","Address search: © OpenStreetMap contributors":"חיפוש כתובות: © תורמי OpenStreetMap","Tomorrow":"מחר","In {n} days":"בעוד {n} ימים","Past":"עבר","Movies: {n}":"סרטים: {n}","Coming: {n}":"מגיעים: {n}","No answer: {n}":"לא ענו: {n}","Can't come: {n}":"לא מגיעים: {n}","by votes so far":"לפי ההצבעות עד כה","Who's coming":"מי מגיע","Host":"מארח","No answer":"לא ענו","Add a person by name":"הוספת אדם לפי שם","Filters":"סינון","Clear filters":"ניקוי הסינון","Title, actor, plot…":"שם, שחקן, עלילה…","Tap a service to look for this movie there.":"לחצו על שירות כדי לחפש בו את הסרט.","Streaming services":"שירותי סטרימינג","Which streaming services do you have?":"אילו שירותי סטרימינג יש לכם?","Country: {c}. Change any time under ☰ → Streaming services.":"מדינה: {c}. אפשר לשנות בכל זמן דרך ☰ ← שירותי סטרימינג.","Done":"סיום","Skip":"דלגו","Show all ({n})":"להציג הכול ({n})","Show less":"להציג פחות","Loading services…":"טוען שירותים…","You get a notice here when a movie on your list arrives on one of them.":"תקבלו כאן הודעה כשסרט מהרשימה שלכם מגיע לאחד מהם.","Now streaming on your services":"עכשיו בשירותים שלכם","Got it":"הבנתי","Now streaming: ":"עכשיו בסטרימינג: ","Movies in the lineup":"כמה סרטים בתוכנית","The whole night (all of them)":"כל הלילה (את כולם)","Break between movies":"הפסקה בין סרטים","No break":"בלי הפסקה","{n} minutes":"{n} דקות","Tonight's lineup":"התוכנית להערב","Lineup so far, by votes":"התוכנית כרגע, לפי ההצבעות","Break: {n} minutes":"הפסקה: {n} דקות","Total: {d}":"סך הכול: {d}","ends about {time}":"סיום בסביבות {time}","Some lengths are unknown, so it may run longer.":"חלק מהאורכים לא ידועים, אז זה עשוי להימשך יותר.","length unknown":"אורך לא ידוע","Lock this lineup":"לקבע את התוכנית","Move up":"להעלות","Move down":"להוריד","Add to lineup":"להוסיף לתוכנית","The lineup is empty.":"התוכנית ריקה.","Tap an item to say you'll bring it.":"לחצו על פריט כדי לומר שאתם מביאים אותו.","Nobody yet":"עוד אף אחד","Add something to bring":"הוסיפו משהו להביא","Your rating: ":"הדירוג שלי: ","No date yet":"עוד אין תאריך","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Previous month":"החודש הקודם","Next month":"החודש הבא","Time":"שעה","Pick for tonight":"מה רואים הערב","Any length":"בכל אורך","Up to {h} hours":"עד {h} שעות","Only on my services":"רק בשירותים שלי","Choose your streaming services":"בחרו את שירותי הסטרימינג שלכם","Pick a movie":"בחרו לי סרט","Pick another":"סרט אחר","No unwatched movie fits. Try changing the choices.":"אין סרט שטרם נצפה שמתאים. נסו לשנות את הבחירות.","My streaming services":"שירותי הסטרימינג שלי","Tap the ones you have.":"סמנו את מה שיש לכם.","The services show up once your movies have streaming details.":"השירותים יופיעו כשלסרטים שלכם יהיו פרטי סטרימינג.","My services":"השירותים שלי","Length":"אורך","Feedback":"משוב","Type":"סוג","Problem":"תקלה","Idea":"רעיון","Question":"שאלה","My requests":"הפניות שלי","Sent":"נשלח","Answered":"נענה","Closed":"סגור","Removed":"הוסר","Reply: ":"תשובה: ","You have a reply to your feedback.":"קיבלתם תשובה למשוב.","View":"הצגה","Nothing sent yet.":"עדיין לא נשלחו פניות.","It goes to the owner of this app, with the app version. Replies show here.":"נשלח לבעלים של האפליקציה, עם מספר הגרסה. תשובות יופיעו כאן.","Send feedback":"שליחת משוב","What works, what doesn't, what is missing?":"מה עובד, מה לא, ומה חסר?","Your name or email, if you want an answer":"שם או אימייל, אם תרצו תשובה","It goes to the owner of this app, with the app version.":"המשוב נשלח לבעלים של האפליקציה, עם מספר הגרסה.","Write something first.":"קודם כתבו משהו.","Thank you. Your feedback was sent.":"תודה. המשוב נשלח.","Install app":"התקנת האפליקציה","Install Cinema Night":"להתקין את Cinema Night?","Put it on your home screen. It opens full screen, like any app.":"הוסיפו למסך הבית. נפתחת במסך מלא, כמו כל אפליקציה.","Install":"התקנה","Not now":"לא עכשיו","In Safari, tap Share, then Add to Home Screen.":"ב-Safari לחצו על שיתוף, ואז הוספה למסך הבית.","In the browser menu ⋮, choose Add to Home screen or Install app.":"בתפריט הדפדפן ⋮ בחרו הוספה למסך הבית או התקנת האפליקציה.","If your list is empty in the installed app, export a backup here and import it there.":"אם הרשימה ריקה באפליקציה המותקנת, ייצאו כאן גיבוי וייבאו אותו שם.","Who chooses the movies":"מי בוחר את הסרטים","Everyone suggests and votes":"כולם מציעים ומצביעים","Only the host":"רק המארח","The host chooses the movies.":"המארח בוחר את הסרטים.","Add a movie":"הוספת סרט","No movies chosen yet.":"עדיין לא נבחרו סרטים.","Movies from your list":"סרטים מהרשימה שלכם","Pick on map":"בחירה על המפה","Move the map so the pin is on the spot.":"הזיזו את המפה כך שהסיכה תהיה על המקום.","Use this spot":"בחירת המקום","My location":"המיקום שלי","Zoom in":"הגדלה","Zoom out":"הקטנה","Could not get your location.":"לא הצלחנו לקבל את המיקום.","All actors":"כל השחקנים","Actor":"שחקן","Search suggestions…":"חיפוש בהצעות…","Create a night":"יצירת מפגש","No movie nights yet.":"עדיין אין מפגשים.","Place name, e.g. Dana's home":"שם המקום, למשל הבית של דנה","Address":"כתובת","Find":"חיפוש","No address found. It is saved as typed.":"לא נמצאה כתובת. היא תישמר כמו שנכתבה.","Address search: © OpenStreetMap contributors":"חיפוש כתובות: © תורמי OpenStreetMap","Tomorrow":"מחר","In {n} days":"בעוד {n} ימים","Past":"עבר","Movies: {n}":"סרטים: {n}","Coming: {n}":"מגיעים: {n}","No answer: {n}":"לא ענו: {n}","Can't come: {n}":"לא מגיעים: {n}","by votes so far":"לפי ההצבעות עד כה","Who's coming":"מי מגיע","Host":"מארח","No answer":"לא ענו","Add a person by name":"הוספת אדם לפי שם","Filters":"סינון","Clear filters":"ניקוי הסינון","Title, actor, plot…":"שם, שחקן, עלילה…","Tap a service to look for this movie there.":"לחצו על שירות כדי לחפש בו את הסרט.","Streaming services":"שירותי סטרימינג","Which streaming services do you have?":"אילו שירותי סטרימינג יש לכם?","Country: {c}. Change any time under ☰ → Streaming services.":"מדינה: {c}. אפשר לשנות בכל זמן דרך ☰ ← שירותי סטרימינג.","Done":"סיום","Skip":"דלגו","Show all ({n})":"להציג הכול ({n})","Show less":"להציג פחות","Loading services…":"טוען שירותים…","You get a notice here when a movie on your list arrives on one of them.":"תקבלו כאן הודעה כשסרט מהרשימה שלכם מגיע לאחד מהם.","Now streaming on your services":"עכשיו בשירותים שלכם","Got it":"הבנתי","Now streaming: ":"עכשיו בסטרימינג: ","Movies in the lineup":"כמה סרטים בתוכנית","The whole night (all of them)":"כל הלילה (את כולם)","Break between movies":"הפסקה בין סרטים","No break":"בלי הפסקה","{n} minutes":"{n} דקות","Tonight's lineup":"התוכנית להערב","Lineup so far, by votes":"התוכנית כרגע, לפי ההצבעות","Break: {n} minutes":"הפסקה: {n} דקות","Total: {d}":"סך הכול: {d}","ends about {time}":"סיום בסביבות {time}","Some lengths are unknown, so it may run longer.":"חלק מהאורכים לא ידועים, אז זה עשוי להימשך יותר.","length unknown":"אורך לא ידוע","Lock this lineup":"לקבע את התוכנית","Move up":"להעלות","Move down":"להוריד","Add to lineup":"להוסיף לתוכנית","The lineup is empty.":"התוכנית ריקה.","Tap an item to say you'll bring it.":"לחצו על פריט כדי לומר שאתם מביאים אותו.","Nobody yet":"עוד אף אחד","Add something to bring":"הוסיפו משהו להביא","Your rating: ":"הדירוג שלי: ","No date yet":"עוד אין תאריך","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -212,7 +218,7 @@ const HE={
 "Plan an evening with friends or family: suggest movies, vote and decide who brings what.":"תכננו ערב עם חברים או משפחה: הציעו סרטים, הצביעו והחליטו מי מביא מה.",
 "New movie night":"מפגש חדש","Create and invite":"יצירה והזמנה","Name, e.g. Friday movie":"שם, למשל סרט של שישי","Name of the night":"שם המפגש","Date and time":"תאריך ושעה","Place":"מקום","Your name":"השם שלך",
 "{n} invites you to a movie night.":"{n} מזמין אותך למפגש סרט.","Join":"הצטרפות","Invite":"הזמנה","We are watching":"אנחנו רואים","Coming":"מגיע","Can't come":"לא מגיע",
-"Suggested by {n}":"הוצע על ידי {n}","Votes: {n}":"קולות: {n}","Pick":"בחירה בסרט","No suggestions yet.":"אין עדיין הצעות.","Reopen voting":"פתיחת ההצבעה מחדש","Vote for every movie you would watch.":"הצביעו לכל סרט שתרצו לראות.","Votes each: {n}":"קולות לכל אחד: {n}","Suggest a movie ({n} left)":"הצעת סרט (נותרו {n})","Suggest a movie":"הצעת סרט",
+"Suggested by {n}":"הוצע על ידי {n}","Votes: {n}":"קולות: {n}","Final choice":"בחירה סופית","Details and trailer":"פרטים וטריילר","From your movie night.":"מתוך מפגש הסרט שלכם.","Back to the night":"חזרה למפגש","👍 is your vote. The host taps Final choice to end voting.":"👍 זו ההצבעה שלכם. המארח לוחץ על בחירה סופית כדי לסיים את ההצבעה.","No suggestions yet.":"אין עדיין הצעות.","Reopen voting":"פתיחת ההצבעה מחדש","Vote for every movie you would watch.":"הצביעו לכל סרט שתרצו לראות.","Votes each: {n}":"קולות לכל אחד: {n}","Suggest a movie ({n} left)":"הצעת סרט (נותרו {n})","Suggest a movie":"הצעת סרט",
 "Who brings what":"מי מביא מה","I'll bring it":"אני מביא","Popcorn, drinks…":"פופקורן, שתייה…","Add an item":"הוספת פריט","Chat":"צ'אט","Send":"שליחה","Host settings":"הגדרות המארח","Suggestions per person":"הצעות לכל אחד","Votes per person":"קולות לכל אחד","No limit":"ללא הגבלה","Remove {n}":"הסרת {n}","End this movie night":"סיום המפגש","Leave this movie night":"עזיבת המפגש",
 "End this movie night for everyone?":"לסיים את המפגש לכולם?","Leave this movie night?":"לעזוב את המפגש?","Remove this person?":"להסיר את המשתתף?","Only movies from your own list can be suggested without a key.":"בלי מפתח אפשר להציע רק סרטים מהרשימה שלך.",
 "No TMDB key on this phone":"אין מפתח TMDB בטלפון הזה","You can join, vote, chat and choose what to bring. You can suggest only movies already in your own list.":"אפשר להצטרף, להצביע, לכתוב בצ'אט ולבחור מה להביא. אפשר להציע רק סרטים שכבר ברשימה שלכם.","Searching without a key is waiting for permission from TMDB, the movie data service.":"חיפוש בלי מפתח ממתין לאישור מ-TMDB, שירות נתוני הסרטים.","Add a free key in Settings":"הוספת מפתח חינמי בהגדרות","You can add a free key in Settings after joining.":"אחרי ההצטרפות אפשר להוסיף מפתח חינמי בהגדרות.","Type your name.":"הקלידו את שמכם.","This movie night is full.":"המפגש מלא.","Join this movie night first.":"קודם הצטרפו למפגש.","Voting is closed.":"ההצבעה נסגרה.","Already suggested.":"כבר הוצע.","You have no suggestions left.":"לא נותרו לך הצעות.","The list is full.":"הרשימה מלאה.","You have no votes left.":"לא נותרו לך קולות.","Someone already took that.":"מישהו כבר לקח את זה.","Only the host can do that.":"רק המארח יכול לעשות זאת.","This movie night is over.":"המפגש הסתיים.","Movie nights aren't set up on the server yet.":"מפגשי סרט עדיין לא מוגדרים בשרת.","Busy, try again.":"עסוק, נסו שוב.",
@@ -231,6 +237,34 @@ const nameOf=d=>LANG==="he"&&d.he?.title||d.title;
 let storageOk=true,S;
 /* Inside the Android app (see android-app/). Links shared from it point at the website. */
 const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+/* Install as an app: offered once on the first visit, and from the menu while not installed */
+const OFFERED="cinemaNight.installOffered";
+let installEvent=null;
+const installed=()=>NATIVE||matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const offered=()=>{try{return !!localStorage.getItem(OFFERED)}catch(e){return true}};
+function showInstall(){
+ const d=$("#installdlg");
+ d.innerHTML=`<img src="icon-192.png?v=2" alt="" width="64" height="64"><p><b>${t("Install Cinema Night")}</b></p><p class="g">${t("Put it on your home screen. It opens full screen, like any app.")}</p><p class="g" id="installsteps" hidden></p>
+ <div class="g2"><button type="button" data-installno>${t("Not now")}</button><button type="button" class="on" data-installyes>${t("Install")}</button></div>`;
+ d.showModal();
+ try{localStorage.setItem(OFFERED,"1")}catch(e){}
+}
+/* Waits for the streaming services question, so two windows never stack */
+function offerInstall(){if(!installed()&&!offered()&&S.services&&route()[0]==="list"&&!document.querySelector("dialog[open]"))showInstall()}
+async function installNow(){
+ if(installEvent){const e=installEvent;installEvent=null;$("#installdlg").close();e.prompt();return}
+ /* Browsers without an install button of their own: say where it is */
+ const p=$("#installsteps"),ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+ p.textContent=t(ios?"In Safari, tap Share, then Add to Home Screen.":"In the browser menu ⋮, choose Add to Home screen or Install app.")+" "+t("If your list is empty in the installed app, export a backup here and import it there.");p.hidden=false;
+ $("[data-installyes]").hidden=true;
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e});
+addEventListener("appinstalled",()=>{installEvent=null;$("#installdlg")?.close()});
+document.addEventListener("click",e=>{
+ if(e.target.closest("[data-install]")){closeDrawer();showInstall()}
+ else if(e.target.closest("[data-installyes]"))installNow();
+ else if(e.target.closest("[data-installno]"))$("#installdlg").close();
+});
 const HOME=()=>NATIVE?"https://michaelw3.github.io/cinema-night/":location.href.split("#")[0];
 const plugin=name=>window.Capacitor.Plugins[name];
 /* Reminders are notifications in the app: what the phone has scheduled follows the movie list */
@@ -404,8 +438,8 @@ const find=uid=>S.movies.find(m=>m.uid===uid);
 const titleOf=m=>m.d?nameOf(m.d):m.title;
 const original=m=>m.d?.title||m.title;
 function selBar(){
- const el=$("#selbar"),on=!!sel&&route()[0]==="list";el.hidden=!on;$("#app").style.paddingBottom=on?"80px":"";
- if(on)el.innerHTML=`<p class="g" style="margin:0 0 6px">${t("{n} selected",{n:sel.size})}</p><div><button data-tolist ${sel.size?"":"disabled"}>${t("Add to list")}</button><button data-sharesel ${sel.size?"":"disabled"}>${t("Share")}</button>${list?`<button data-unlist ${sel.size?"":"disabled"}>${t("Remove")}</button>`:""}<button data-endselect>${t("Cancel")}</button></div>`;
+ const el=$("#selbar"),on=!!sel&&route()[0]==="list";el.hidden=!on;$("#app").style.paddingBottom=on?"130px":"";
+ if(on)el.innerHTML=`<p class="g" style="margin:0 0 6px">${t("{n} selected",{n:sel.size})}</p><div><button data-tolist ${sel.size?"":"disabled"}>${t("Add to list")}</button><button data-sharesel ${sel.size?"":"disabled"}>${t("Share")}</button><button data-nightsel ${sel.size?"":"disabled"}>${t("Movie night")}</button>${list?`<button data-unlist ${sel.size?"":"disabled"}>${t("Remove")}</button>`:""}<button data-endselect>${t("Cancel")}</button></div>`;
 }
 function listDialog(uids){
  picking=uids;const box=$("#lists"),one=uids.length===1?find(uids[0]):null;
@@ -512,8 +546,8 @@ function viewList(){
  ${services().length?`<button type="button" data-onservices class="${onlyServices?"on":""}" aria-pressed="${onlyServices}">${t("My services")}</button>`:""}
  <button type="button" data-select class="${sel?"on":""}">${t("Select")}</button></div></div>`:activeFilters().length?`<div class="summary"><span class="g">${esc(activeFilters().join(" · "))}</span><button type="button" data-clearfilters>${t("Clear filters")}</button></div>`:""}
  ${!browse&&list?`<div class="g3"><button data-sharelist>${t("Share list")}</button><button data-renamelist>${t("Rename")}</button><button data-droplist>${t("Delete list")}</button></div>`:""}
- <div id="alerts"></div><div id="results"></div><div id="list"></div>`;
- drawAlerts();
+ <div id="replies"></div><div id="alerts"></div><div id="results"></div><div id="list"></div>`;
+ drawAlerts();drawReplies();
  drawList();
  if(browse){search();if(!genreNames)loadGenres().then(()=>{const el=$("#tgenre");if(el)el.innerHTML=genreOptions()}).catch(()=>{})}
 }
@@ -721,6 +755,7 @@ async function nightCall(id,body){
 const nightDate=v=>v?new Date(v).toLocaleString(LANG==="he"?"he-IL":"en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 const nightFields=n=>`<input id="ntitle" dir="auto" maxlength="60" placeholder="${t("Name, e.g. Friday movie")}" aria-label="${t("Name of the night")}" value="${esc(n.title||"")}">
  <div class="g" style="margin-top:8px">${t("Date and time")}</div>${calendar("nwhen",n.when||"",true)}
+ <label class="g" style="display:block;margin-top:8px">${t("Who chooses the movies")}<select id="nmode" style="width:100%"><option value="vote">${t("Everyone suggests and votes")}</option><option value="host" ${n.mode==="host"?"selected":""}>${t("Only the host")}</option></select></label>
  <div class="g" style="margin-top:8px">${t("Place")}</div><input id="nplace" dir="auto" maxlength="80" placeholder="${t("Place name, e.g. Dana's home")}" aria-label="${t("Place")}" value="${esc(n.place||"")}">
  <div class="addr"><input id="naddr" dir="auto" maxlength="160" placeholder="${t("Address")}" aria-label="${t("Address")}" value="${esc(n.address||"")}"><button type="button" data-findaddr>${t("Find")}</button></div>
  <input hidden id="ngeo" value="${n.lat!=null?n.lat+","+n.lon:""}"><div id="addrs"></div>
@@ -798,7 +833,7 @@ function howSoon(v){if(!v)return "";const day=d=>new Date(d.getFullYear(),d.getM
  return t(n<0?"Past":n===0?"Today":n===1?"Tomorrow":"In {n} days",{n})}
 /* What the events list shows about a night, kept on this phone */
 function summary(n){const {rows,total,unknown}=timing(n);
- return {when:n.when,place:n.place||"",address:n.address||"",lat:n.lat,lon:n.lon,movies:rows.length,total:unknown?0:total,coming:n.members.filter(m=>m.rsvp==="yes").length}}
+ return {when:n.when,place:n.place||"",address:n.address||"",lat:n.lat,lon:n.lon,movies:rows.length,picks:n.winner?rows.map(r=>({id:r.m.id,title:r.m.title})):[],total:unknown?0:total,coming:n.members.filter(m=>m.rsvp==="yes").length}}
 const update=(id,change)=>keep(NIGHTS,myNights().map(x=>x.id===id?{...x,...change}:x));
 function nightCards(){
  const now=Date.now()-12*36e5,rank=x=>{const w=x.sum?.when;if(!w)return [1,0];const at=new Date(w).getTime();return at>=now?[0,at]:[2,-at]};
@@ -806,7 +841,7 @@ function nightCards(){
   return `<div class="box event"><a href="#/n/${esc(n.id)}"><b dir="auto">${esc(n.title||t("Movie night"))}</b>
   ${n.sum?`<span>${m.when?`${esc(nightDate(m.when))} · <span class="gold">${howSoon(m.when)}</span>`:t("No date yet")}</span>
   ${m.place||m.address?`<span class="g" dir="auto">${esc([m.place,m.address].filter(Boolean).join(" · "))}</span>`:""}
-  <span class="g">${[t("Movies: {n}",{n:m.movies}),m.total?length(m.total):"",t("Coming: {n}",{n:m.coming})].filter(Boolean).join(" · ")}</span>`:""}</a>${navButtons(m)}</div>`}).join("")||`<p class="g">${t("No movie nights yet.")}</p>`}
+  <span class="g">${[t("Movies: {n}",{n:m.movies}),m.total?length(m.total):"",t("Coming: {n}",{n:m.coming})].filter(Boolean).join(" · ")}</span>`:""}</a>${(m.picks||[]).map(p=>`<div class="finalpick"><b dir="auto">${esc(p.title)}</b>${watchHtml(p)}</div>`).join("")}${navButtons(m)}</div>`}).join("")||`<p class="g">${t("No movie nights yet.")}</p>`}
 async function refreshNights(){
  for(const x of myNights().slice(0,8)){
   try{const n=await nightCall(x.id,{do:"get",token:x.token});if(n.joined)update(x.id,{title:n.title,sum:summary(n)})}
@@ -823,9 +858,10 @@ function viewNights(){
  ${keyNote(true)}`;
  refreshNights();
 }
+let nightPicks=[]; /* movies picked on the list, waiting for the new night */
 function viewNewNight(){
  $("#app").innerHTML=`<h1>${t("New movie night")}</h1>
- <div class="box">${nightFields({})}${nameField()}
+ <div class="box">${nightPicks.length?`<div class="g">${t("Movies from your list")}</div><div class="chosen">${nightPicks.map(m=>`<div>${poster(m.poster,m.title)}<small dir="auto">${esc(m.title)}</small></div>`).join("")}</div>`:""}${nightFields({})}${nameField()}
  <button class="wide" data-night="create">${t("Create and invite")}</button></div>`;
 }
 /* The facts about a night, at the top of its page */
@@ -900,6 +936,20 @@ function lineupHtml(n,host){
  ${unknown?`<p class="g">${t("Some lengths are unknown, so it may run longer.")}</p>`:""}
  ${host&&!n.winner?`<button class="wide" data-night="lock">${t("Lock this lineup")}</button>`:""}</div>`;
 }
+/* A movie from a night: your own page for it if it is on your list, otherwise a preview with trailers */
+const movieHref=id=>{const have=S.movies.find(x=>x.d?.id===id);return have?"#/m/"+esc(have.uid):"#/nm/"+Number(id)};
+/* Where each person can stream a movie of the night, in their own country */
+const streams={},looked=new Set();
+async function findStreams(id){
+ if(looked.has(id)||!canLookup())return;looked.add(id);
+ try{streams[id]=(await details(id)).stream||[];if(route()[0]==="nights"&&$("#events"))$("#events").innerHTML=nightCards()}catch(e){}
+}
+function watchHtml(m){
+ const have=S.movies.find(x=>x.d?.id===m.id),d=have?.d?.stream?.length?have.d:null;
+ if(!d&&!streams[m.id])findStreams(m.id);
+ const all=[...new Set((d?.stream||streams[m.id]||[]).map(brand))],mine=all.filter(n=>services().includes(n)),show=(mine.length?mine:all).slice(0,3);
+ return show.length?`<div class="watch">${show.map(n=>watchLink(n,{id:m.id,title:have?.d?.title||m.title})).join("")}</div>`:"";
+}
 function drawNight(){
  const n=night;if(!n||route()[0]!=="n")return;
  /* keep what is being typed when others change something */
@@ -908,7 +958,7 @@ function drawNight(){
  if(!n.joined){$("#app").innerHTML=`<h1 dir="auto">${esc(n.title)}</h1><p class="g">${esc(nightDate(n.when))}</p>
   <div class="box"><p>${t("{n} invites you to a movie night.",{n:esc(n.host)})}</p>${nameField()}<button class="wide" data-night="join">${t("Join")}</button></div>${keyNote(false)}`}
  else{
-  const host=n.you===n.host,who=id=>n.members.find(m=>m.id===id)?.name||"?",left=n.maxSuggest-n.movies.filter(m=>m.by===n.you).length;
+  const host=n.you===n.host,chooses=n.mode==="host",who=id=>n.members.find(m=>m.id===id)?.name||"?",left=n.maxSuggest-n.movies.filter(m=>m.by===n.you).length;
   const movies=[...n.movies].sort((a,b)=>b.votes.length-a.votes.length);
   const me=n.members.find(m=>m.id===n.you);
   $("#app").innerHTML=`<h1 dir="auto">${esc(n.title)}</h1>
@@ -920,10 +970,10 @@ function drawNight(){
   ${n.members.map(m=>`<div class="person"><bdi>${esc(m.name)}</bdi>${m.id===n.host?`<small class="g">${t("Host")}</small>`:""}<span class="${m.rsvp==="yes"?"gold":"g"}">${t(m.rsvp==="yes"?"Coming":m.rsvp==="no"?"Can't come":"No answer")}</span>${host&&m.id!==n.you?`<button data-night="kick" data-arg="${m.id}" aria-label="${t("Remove {n}",{n:esc(m.name)})}">✕</button>`:host?`<i></i>`:""}</div>`).join("")}
   ${host?`<form class="bar" data-nform="addGuest"><input id="nguest" dir="auto" maxlength="30" placeholder="${t("Add a person by name")}" aria-label="${t("Add a person by name")}"><button>${t("Add")}</button></form>`:""}
   <h2>${t("Movies")}</h2>${keyNote(true)}
-  ${movies.map(m=>`<div class="mini">${poster(m.poster,m.title)}<div style="flex:1;min-width:0"><b dir="auto">${esc(m.title)}</b> <span class="g">${esc(m.year)}</span>
-   <p class="g">${t("Suggested by {n}",{n:`<bdi>${esc(who(m.by))}</bdi>`})}</p><p class="g">${m.votes.map(v=>`<bdi>${esc(who(v))}</bdi>`).join(", ")}</p>
-   <div class="row">${n.winner?`<span class="gold">${t("Votes: {n}",{n:m.votes.length})}</span>${host&&(n.count||1)>1&&!lineupOf(n).includes(m)?`<button data-night="add" data-arg="${m.id}">${t("Add to lineup")}</button>`:""}`:`<button data-night="vote" data-arg="${m.id}" class="${m.votes.includes(n.you)?"on":""}" aria-pressed="${m.votes.includes(n.you)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg> ${m.votes.length}</button>${host?`<button data-night="pick" data-arg="${m.id}">${t("Pick")}</button>`:""}${host||m.by===n.you?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""}`}</div></div></div>`).join("")||`<p class="g">${t("No suggestions yet.")}</p>`}
-  ${n.winner?(host?`<button class="wide" data-night="reopen">${t("Reopen voting")}</button>`:""):`<p class="g">${t("Vote for every movie you would watch.")}${n.maxVotes?" "+t("Votes each: {n}",{n:n.maxVotes}):""}</p><button class="wide" data-night="choose" ${left>0?"":"disabled"}>${t("Suggest a movie ({n} left)",{n:Math.max(0,left)})}</button>`}
+  ${movies.map(m=>`<div class="mini"><a class="open" href="${movieHref(m.id)}" aria-label="${esc(m.title)}">${poster(m.poster,m.title)}</a><div style="flex:1;min-width:0"><a class="open" href="${movieHref(m.id)}"><b dir="auto">${esc(m.title)}</b> <span class="g">${esc(m.year)}</span><small>${t("Details and trailer")}</small></a>
+   ${chooses?"":`<p class="g">${t("Suggested by {n}",{n:`<bdi>${esc(who(m.by))}</bdi>`})}</p><p class="g">${m.votes.map(v=>`<bdi>${esc(who(v))}</bdi>`).join(", ")}</p>`}
+   <div class="row">${chooses?(host?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""):n.winner?`<span class="gold">${t("Votes: {n}",{n:m.votes.length})}</span>${host&&(n.count||1)>1&&!lineupOf(n).includes(m)?`<button data-night="add" data-arg="${m.id}">${t("Add to lineup")}</button>`:""}`:`<button data-night="vote" data-arg="${m.id}" class="${m.votes.includes(n.you)?"on":""}" aria-pressed="${m.votes.includes(n.you)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg> ${m.votes.length}</button>${host?`<button data-night="pick" data-arg="${m.id}">${t("Final choice")}</button>`:""}${host||m.by===n.you?`<button data-night="unsuggest" data-arg="${m.id}" aria-label="${t("Remove")}">✕</button>`:""}`}</div></div></div>`).join("")||`<p class="g">${t(chooses?"No movies chosen yet.":"No suggestions yet.")}</p>`}
+  ${chooses?(host?`<button class="wide" data-night="choose">${t("Add a movie")}</button>`:`<p class="g">${t("The host chooses the movies.")}</p>`):n.winner?(host?`<button class="wide" data-night="reopen">${t("Reopen voting")}</button>`:""):`<p class="g">${t("Vote for every movie you would watch.")}${host?" "+t("👍 is your vote. The host taps Final choice to end voting."):""}${n.maxVotes?" "+t("Votes each: {n}",{n:n.maxVotes}):""}</p><button class="wide" data-night="choose" ${left>0?"":"disabled"}>${t("Suggest a movie ({n} left)",{n:Math.max(0,left)})}</button>`}
   <h2>${t("Who brings what")}</h2>
   ${n.items.length?`<p class="g">${t("Tap an item to say you'll bring it.")}</p>`:""}
   ${n.items.map(i=>`<div class="row bring"><button data-night="take" data-arg="${i.id}" role="checkbox" aria-checked="${!!i.by}" class="${i.by===n.you?"on":""}"><span class="tickbox">${i.by?"✓":""}</span><bdi>${esc(i.text)}</bdi><small>${i.by?`<bdi>${esc(who(i.by))}</bdi>`:t("Nobody yet")}</small></button>${host||i.added===n.you?`<button data-night="removeItem" data-arg="${i.id}" aria-label="${t("Remove")}">✕</button>`:""}</div>`).join("")}
@@ -932,9 +982,9 @@ function drawNight(){
   ${n.chat.map(c=>`<p dir="auto"><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join("")}
   <form class="bar" data-nform="say"><input id="nsay" dir="auto" maxlength="300" placeholder="${t("Message")}" aria-label="${t("Message")}"><button>${t("Send")}</button></form>
   ${host?`<details class="box" id="nset" ${open?"open":""}><summary>${t("Host settings")}</summary><div style="margin-top:8px">${nightFields(n)}
-   <label class="g">${t("Suggestions per person")}<select id="nmax" style="width:100%">${[1,2,3,4,5,10].map(v=>`<option ${v===n.maxSuggest?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${chooses?"":`<label class="g">${t("Suggestions per person")}<select id="nmax" style="width:100%">${[1,2,3,4,5,10].map(v=>`<option ${v===n.maxSuggest?"selected":""}>${v}</option>`).join("")}</select></label>
    <label class="g">${t("Votes per person")}<select id="nvotes" style="width:100%">${[0,1,2,3,5].map(v=>`<option value="${v}" ${v===n.maxVotes?"selected":""}>${v||t("No limit")}</option>`).join("")}</select></label>
-   <label class="g">${t("Movies in the lineup")}<select id="ncount" style="width:100%">${[1,2,3,4,5,6,40].map(v=>`<option value="${v}" ${v===(n.count||1)?"selected":""}>${v===40?t("The whole night (all of them)"):v}</option>`).join("")}</select></label>
+   <label class="g">${t("Movies in the lineup")}<select id="ncount" style="width:100%">${[1,2,3,4,5,6,40].map(v=>`<option value="${v}" ${v===(n.count||1)?"selected":""}>${v===40?t("The whole night (all of them)"):v}</option>`).join("")}</select></label>`}
    <label class="g">${t("Break between movies")}<select id="ngap" style="width:100%">${[0,5,10,15,20,30].map(v=>`<option value="${v}" ${v===(n.gap??10)?"selected":""}>${v?t("{n} minutes",{n:v}):t("No break")}</option>`).join("")}</select></label>
    <button class="wide" data-night="settings">${t("Save")}</button>
    <button class="wide danger" data-night="end">${t("End this movie night")}</button></div></details>`
@@ -962,12 +1012,12 @@ function searchChoices(q){
 }
 async function nightAct(what,arg,button){
  const val=id=>$("#"+id)?.value.trim()||"";
- const fields=()=>{const [lat,lon]=val("ngeo")?val("ngeo").split(",").map(Number):[null,null];return {title:val("ntitle"),when:val("nwhen"),place:val("nplace"),address:val("naddr"),lat,lon}};
+ const fields=()=>{const [lat,lon]=val("ngeo")?val("ngeo").split(",").map(Number):[null,null];return {title:val("ntitle"),when:val("nwhen"),place:val("nplace"),address:val("naddr"),lat,lon,mode:val("nmode")}};
  if(what==="closeChoose"){$("#choose").close();return}
  if(what==="create"){
   const name=val("nname");if(!name){status("Type your name.");return}
   keep(NAME,name);if(button)button.disabled=true;
-  try{const me={token:token()},n=await nightCall("",{do:"create",token:me.token,name,...fields(),title:val("ntitle")||t("Movie night")});remember({...me,id:n.id,title:n.title});location.hash="#/n/"+n.id}
+  try{const me={token:token()},n=await nightCall("",{do:"create",token:me.token,name,...fields(),title:val("ntitle")||t("Movie night"),movies:nightPicks});nightPicks=[];remember({...me,id:n.id,title:n.title});location.hash="#/n/"+n.id}
   catch(e){status(e.message==="Failed to fetch"?"Could not reach the server.":e.message);if(button)button.disabled=false}
   return}
  const n=night;if(!n)return;
@@ -977,7 +1027,7 @@ async function nightAct(what,arg,button){
   catch(err){if(err.name!=="AbortError")try{await navigator.clipboard.writeText(url);status("Link copied.")}catch(e){status("Could not share from this browser.")}}
   return}
  if(what==="calendar"){const pad=v=>String(v).padStart(2,"0"),f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00",a=new Date(n.when);
-  window.open("https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:n.title,dates:f(a)+"/"+f(new Date(a.getTime()+(timing(n).total||180)*6e4)),location:n.address||n.place}),"_blank","noopener");return}
+  window.open("https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:n.title,details:HOME()+"#/n/"+n.id,dates:f(a)+"/"+f(new Date(a.getTime()+(timing(n).total||180)*6e4)),location:n.address||n.place}),"_blank","noopener");return}
  const body={do:what,token:mine(n.id).token};
  if(["lock","up","down","drop","add"].includes(what)){
   const ids=lineupOf(n).map(m=>m.id),id=Number(arg),i=ids.indexOf(id),j=what==="up"?i-1:i+1;
@@ -993,7 +1043,7 @@ async function nightAct(what,arg,button){
  if(what==="addItem"){body.text=val("nitem");if(!body.text)return}
  if(what==="say"){body.text=val("nsay");if(!body.text)return}
  if(what==="addGuest"){body.name=val("nguest");if(!body.name)return}
- if(what==="settings")Object.assign(body,fields(),{maxSuggest:Number(val("nmax")),maxVotes:Number(val("nvotes")),count:Number(val("ncount")),gap:Number(val("ngap"))});
+ if(what==="settings")Object.assign(body,fields(),{maxSuggest:Number(val("nmax"))||n.maxSuggest,maxVotes:val("nvotes")===""?n.maxVotes:Number(val("nvotes")),count:Number(val("ncount"))||n.count,gap:Number(val("ngap"))});
  if(what==="end"&&!confirm(t("End this movie night for everyone?")))return;
  if(what==="leave"&&!confirm(t("Leave this movie night?")))return;
  if(what==="kick"&&!confirm(t("Remove this person?")))return;
@@ -1013,7 +1063,7 @@ async function fromServer(id,rating,msg){
  let note="";try{note=decodeURIComponent(msg||"")}catch(e){}
  return {rating:RATINGS[rating]?rating:"",msg:note.slice(0,140),on:day(),region:S.region,full:true,d:await details(id)};
 }
-async function viewShared(code,short){
+async function viewShared(code,short,fromNight){
  $("#app").innerHTML=`<p class="g">${t("Opening…")}</p>`;shared=null;const at=location.hash;
  try{shared=short?await fromServer(...short):await decodeShare(code)}catch(e){$("#app").innerHTML=`<h1>${t("Could not open that link")}</h1><p class="g">${t("Check your connection, or ask your friend to send it again.")}</p>`;return}
  if(location.hash!==at)return;
@@ -1021,8 +1071,8 @@ async function viewShared(code,short){
  $("#app").innerHTML=`<div class="hero" ${d.backdrop?`style="background-image:url('${IMG}w780${d.backdrop}')"`:""}></div>
  <div class="head">${poster(d.poster,nameOf(d))}<div><h1 style="margin:0">${esc(nameOf(d))}</h1><p class="g">${esc(d.year)}${d.runtime?" · "+length(d.runtime):""}</p>
  <p class="g">${esc(gNames(d.genres))}</p>${d.score?`<p class="gold">★ ${d.score} <span class="g">TMDB</span></p>`:""}</div></div>
- <div class="box"><p>${t("A friend shared this with you.")}</p>${msg?`<p dir="auto">“${esc(msg)}”</p>`:""}${rating?`<p class="gold">${t("Their rating: ")}${t(RATINGS[rating])}</p>`:""}
- <div class="g2">${have?`<a class="btn" href="#/m/${esc(have.uid)}">${t("Open in your list")}</a>`:`<button data-addshared>${t("Add to my list")}</button>`}<a class="btn" href="#/list">${t("My list")}</a></div>
+ <div class="box"><p>${t(fromNight?"From your movie night.":"A friend shared this with you.")}</p>${msg?`<p dir="auto">“${esc(msg)}”</p>`:""}${rating?`<p class="gold">${t("Their rating: ")}${t(RATINGS[rating])}</p>`:""}
+ <div class="g2">${have?`<a class="btn" href="#/m/${esc(have.uid)}">${t("Open in your list")}</a>`:`<button data-addshared>${t("Add to my list")}</button>`}${fromNight?`<button data-back>${t("Back to the night")}</button>`:`<a class="btn" href="#/list">${t("My list")}</a>`}</div>
  ${S.key?"":`<p class="g">${t("No key needed to view or save this.")}</p>`}</div>
  ${d.stream.length||d.rent.length?`<h2>${t("Where to watch ({r})",{r:esc(region)})}</h2>${d.stream.length?`<p>${t("Stream: ")}${esc(d.stream.join(", "))}</p>`:""}${d.rent.length?`<p>${t("Rent: ")}${esc(d.rent.join(", "))}</p>`:""}<p class="g">${t("From JustWatch, as of {d}.",{d:esc(on)})}</p>`:""}
  ${d.videos.length?`<h2>${t("Trailers")}</h2><div class="tr">${d.videos.map(v=>`<a href="https://www.youtube.com/watch?v=${v.key}" target="_blank" rel="noopener"><img alt="" src="https://img.youtube.com/vi/${v.key}/mqdefault.jpg"><span class="g">▶ ${esc(v.name)}</span></a>`).join("")}</div>`:""}
@@ -1117,7 +1167,7 @@ document.addEventListener("click",e=>{
  const x=b.dataset;
  if("pickservice" in x){chosen.has(x.pickservice)?chosen.delete(x.pickservice):chosen.add(x.pickservice);paintWelcome();return}
  if("welcomeall" in x){welcomeAll=!welcomeAll;paintWelcome();return}
- S.services="welcomedone" in x?[...chosen]:[];save();$("#svc").close();redraw();
+ S.services="welcomedone" in x?[...chosen]:[];save();$("#svc").close();redraw();setTimeout(offerInstall,300);
  if(NATIVE&&S.services.length)plugin("LocalNotifications").requestPermissions().catch(()=>{});
 });
 /* Every service in the chosen country, most popular first */
@@ -1245,7 +1295,7 @@ const ABOUT_HE=()=>`<h1>אודות</h1>
  <p class="g">למחיקת המידע, מחקו את נתוני האתר בדפדפן.</p>
  <h2>קרדיטים</h2>
  <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
- <p class="g">נתוני הסרטים והתמונות מ-TMDB. נתוני הסטרימינג מ-JustWatch. בחיפוש כתובת או בפתיחת המפה, הטקסט או האזור המוצג נשלחים ל-OpenStreetMap. האפליקציה לא משתמשת בספריות קוד חיצוניות.</p>
+ <p class="g">נתוני הסרטים והתמונות מ-TMDB. נתוני הסטרימינג מ-JustWatch. בחיפוש כתובת או בפתיחת המפה, הטקסט או האזור המוצג נשלחים ל-OpenStreetMap. משוב ששולחים נשמר בשרת האפליקציה, עם השם או האימייל אם הוספתם. האפליקציה לא משתמשת בספריות קוד חיצוניות.</p>
  <p class="g" dir="ltr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
  <p><a href="#/settings">חזרה להגדרות</a></p>`;
 function viewAbout(){
@@ -1265,32 +1315,38 @@ function viewAbout(){
  <p class="g">To delete your data, clear this site's data in your browser.</p>
  <h2>Credits</h2>
  <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
- <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. When you press Find for an address or open the map, the text or the area shown is sent to OpenStreetMap. The app uses no third-party code libraries.</p>
+ <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. When you press Find for an address or open the map, the text or the area shown is sent to OpenStreetMap. Feedback you send is kept on the app server, with the name or email if you add one. The app uses no third-party code libraries.</p>
  <p><a href="#/settings">Back to settings</a></p>`;
 }
 /* Help page: [tab, section, points] */
 const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies",lists:"Lists",share:"Sharing",backup:"Backup",problems:"Problems"},s:[
-["start","Getting started",["No account or key is needed.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
+["start","Getting started",["No account or key is needed.","On first start, pick your streaming services, or skip. You can change them in <b>☰ → Streaming services</b>.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
 ["start","Put it on your home screen",["In Chrome: menu ⋮ → <b>Add to home screen</b> → Install.","The installed app may start empty. Export a backup first, then import it there."]],
-["movies","Finding movies",["The search box looks through your own list: title, actor, director, genre, year or words from the plot. With <b>+ TMDB</b> on, it searches all movies by title.","The filter button has All, To watch, Watched, genre, lists and Select.","With <b>+ TMDB</b> on, pick a genre, a year or a decade to browse popular movies, with or without a title.","Tap a search result to preview it before adding."]],
-["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar. In the Android app it sends a notification.","<b>For you</b> suggests movies from what you watched and rated.","<b>Pick for tonight</b>, at the top of For you, chooses one of your unwatched movies by length and genre.","Mark your services in <b>☰ → Streaming services</b> to pick and filter by what you can watch.","When the app is opened it checks once a day, and the list shows which movies arrived on your services."]],
+["movies","Finding movies",["The search box looks through your own list: title, actor, director, genre, year or words from the plot. With <b>+ TMDB</b> on, it searches all movies by title.","The filter button has All, To watch, Watched, genre, My services, Select, and your lists once you have one.","With <b>+ TMDB</b> on, pick a genre, a year or a decade to browse popular movies, with or without a title.","Tap a search result to preview it before adding."]],
+["movies","Watching",["Tap <b>▶</b> with a service name to look for the movie on that service. Netflix, Prime Video, Apple TV, YouTube and Google Play open a title search; others open TMDB's page of places to watch.","What is shown depends on your country, and comes from JustWatch."]],
+["movies","For you",["Suggestions come from what you watched and rated.","Search them by actor, director or plot, or use the filter button for genre, actor, Streaming, Rent and My list.","Tap <b>Pick for tonight</b> to open it. It chooses one of your unwatched movies by length and genre."]],
+["movies","Watched, rating and reminders",["Tap the tag at the top of a movie to mark it watched. Today is filled in; tap the date to change it.","<b>Rate</b> it, and mark what you liked or didn't.","<b>Remind me</b> adds an event to Google Calendar. In the Android app it sends a notification.","Mark your services in <b>☰ → Streaming services</b> to pick and filter by what you can watch.","When the app is opened it checks once a day, and the list shows which movies arrived on your services."]],
 ["movies","Archive and delete",["<b>Archive</b> hides a movie and keeps it. <b>Delete</b> removes it with its rating and notes."]],
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
 ["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>☰ → Share this app</b> sends a friend an empty app."]],
 ["backup","Backup",["Your data stays in this browser. Backup is under <b>☰ → Backup</b>.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
-["nights","Movie nights",["Open <b>Nights</b>, create a movie night and tap <b>Invite</b>. Friends join with a link and their name.","Everyone suggests up to 2 movies and votes for any they would watch. The host taps <b>Pick</b>, which also decides a tie.","For several movies, the host sets <b>Movies in the lineup</b> and the break in <b>Host settings</b>, then taps <b>Lock this lineup</b>. You see the total length and about when it ends.","The chosen movies are added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to say you'll bring it."]],
-["problems","Something is wrong?",["<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
+["nights","Create a movie night",["Open <b>Nights</b> and tap <b>Create a night</b>. Or select movies on your list and tap <b>Movie night</b>.","Set the date and the place: type the address and tap <b>Find</b>, or <b>Pick on map</b>.","Under <b>Who chooses the movies</b>: everyone suggests and votes, or only the host.","Tap <b>Invite</b>. Friends join with a link and their name. The host can also add people by name."]],
+["nights","At the movie night",["The top shows the date, the place with <b>Waze</b> and <b>Google Maps</b>, the total length, about when it ends and who is coming.","<b>Add to calendar</b> opens Google Calendar with the date and place. Set the reminder time there.","Tap a movie to read about it and watch the trailer. After the final choice, the event on the <b>Nights</b> page has <b>▶</b> buttons to stream it.","👍 is your vote. The movies with most votes are on top. The host taps <b>Final choice</b> to end voting.","For several movies, the host sets <b>Movies in the lineup</b> and the break in <b>Host settings</b>, then taps <b>Lock this lineup</b>.","The chosen movies are added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to say you'll bring it."]],
+["problems","Something is wrong?",["<b>An idea or a fault?</b> ☰ → <b>Send feedback</b>. Your requests, their status and replies are listed there.","<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
-["start","איך מתחילים",["לא צריך חשבון או מפתח.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
+["start","איך מתחילים",["לא צריך חשבון או מפתח.","בהפעלה הראשונה בוחרים שירותי סטרימינג, או מדלגים. אפשר לשנות ב<b>☰ ← שירותי סטרימינג</b>.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
 ["start","הוספה למסך הבית",["ב-Chrome: תפריט ⋮ ← <b>הוספה למסך הבית</b> ← התקנה.","האפליקציה המותקנת עשויה להתחיל ריקה. ייצאו קודם גיבוי וייבאו אותו שם."]],
-["movies","חיפוש סרטים",["תיבת החיפוש מחפשת ברשימה שלכם: שם, שחקן, במאי, ז'אנר, שנה או מילים מהעלילה. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים לפי שם.","אפשר לסנן לפי הכול, לצפייה, נצפו או ז'אנר.","כש-<b>+ TMDB</b> דולק, בחרו ז'אנר, שנה או עשור כדי לדפדף בסרטים פופולריים, עם או בלי שם.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
-["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google. באפליקציית Android היא שולחת התראה.","<b>בשבילך</b> ממליץ על סרטים לפי מה שצפיתם ודירגתם.","<b>מה רואים הערב</b>, בראש הלשונית בשבילך, בוחר סרט שטרם צפיתם בו לפי אורך וז'אנר.","סמנו את השירותים שלכם ב<b>☰ ← שירותי סטרימינג</b> כדי לבחור ולסנן לפי מה שאפשר לצפות בו.","פעם ביום, כשפותחים את האפליקציה, היא בודקת את הסרטים שטרם נצפו ומראה אילו הגיעו לשירותים שלכם."]],
+["movies","חיפוש סרטים",["תיבת החיפוש מחפשת ברשימה שלכם: שם, שחקן, במאי, ז'אנר, שנה או מילים מהעלילה. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים לפי שם.","בכפתור הסינון: הכול, לצפייה, נצפו, ז'אנר, השירותים שלי, בחירה, והרשימות שלכם כשיש.","כש-<b>+ TMDB</b> דולק, בחרו ז'אנר, שנה או עשור כדי לדפדף בסרטים פופולריים, עם או בלי שם.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
+["movies","צפייה בסרט",["לחצו על <b>▶</b> עם שם השירות כדי לחפש את הסרט שם. Netflix, Prime Video, Apple TV, YouTube ו-Google Play פותחים חיפוש לפי שם; שירותים אחרים פותחים את עמוד אפשרויות הצפייה ב-TMDB.","מה שמוצג תלוי במדינה שלכם, ומגיע מ-JustWatch."]],
+["movies","בשבילך",["ההמלצות מבוססות על מה שצפיתם ודירגתם.","אפשר לחפש בהן לפי שחקן, במאי או עלילה, או לסנן בכפתור הסינון לפי ז'אנר, שחקן, סטרימינג, השכרה והרשימה שלי.","לחצו על <b>מה רואים הערב</b> כדי לפתוח. הוא בוחר סרט שטרם צפיתם בו לפי אורך וז'אנר."]],
+["movies","צפייה, דירוג ותזכורות",["לחצו על התגית בראש עמוד הסרט כדי לסמן שנצפה. התאריך של היום מתמלא; לחצו עליו כדי לשנות.","<b>דירוג</b>: דרגו וסמנו מה אהבתם ומה לא.","<b>תזכורת</b> מוסיפה אירוע ליומן Google. באפליקציית Android היא שולחת התראה.","סמנו את השירותים שלכם ב<b>☰ ← שירותי סטרימינג</b> כדי לבחור ולסנן לפי מה שאפשר לצפות בו.","פעם ביום, כשפותחים את האפליקציה, היא בודקת את הסרטים שטרם נצפו ומראה אילו הגיעו לשירותים שלכם."]],
 ["movies","ארכיון ומחיקה",["<b>ארכיון</b> מסתיר סרט ושומר אותו. <b>מחיקה</b> מסירה אותו עם הדירוג וההערות."]],
 ["lists","רשימות",["לחצו לחיצה ארוכה על סרט, או על <b>בחירה</b>, ואז <b>הוספה לרשימה</b>.","סרט יכול להיות בכמה רשימות.","בחרו רשימה כדי לשתף, לשנות שם או למחוק. מחיקת רשימה לא מוחקת את הסרטים."]],
 ["share","שיתוף",["בעמוד סרט לחצו <b>שיתוף</b> כדי לשלוח אותו, עם הדירוג והודעה אם תרצו.","אפשר לשתף רשימה שלמה או סרטים נבחרים (עד 50). הדירוגים וההערות לא נשלחים.","החבר רואה תצוגה מקדימה ובוחר <b>הוספת הכול</b> או <b>הוספת הנבחרים</b>.","<b>☰ ← שיתוף האפליקציה</b> שולח לחבר אפליקציה ריקה."]],
 ["backup","גיבוי",["המידע נשמר בדפדפן הזה. הגיבוי נמצא ב-<b>☰ ← גיבוי</b>.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. שמרו את קוד השחזור: בלעדיו לא ניתן לפתוח את הגיבוי."]],
-["nights","מפגשי סרט",["פתחו את <b>מפגשים</b>, צרו מפגש ולחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם.","כל אחד מציע עד 2 סרטים ומצביע לכל מה שירצה לראות. המארח לוחץ <b>בחירה בסרט</b>, וכך גם מכריעים תיקו.","לכמה סרטים, המארח קובע ב<b>הגדרות המארח</b> כמה סרטים בתוכנית ואת ההפסקה, ואז לוחץ <b>לקבע את התוכנית</b>. רואים את האורך הכולל ובערך מתי מסיימים.","הסרטים שנבחרו נוספים לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו."]],
-["problems","משהו לא תקין?",["<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
+["nights","יצירת מפגש",["פתחו את <b>מפגשים</b> ולחצו <b>יצירת מפגש</b>. או בחרו סרטים ברשימה ולחצו <b>מפגש סרט</b>.","קבעו תאריך ומקום: הקלידו כתובת ולחצו <b>חיפוש</b>, או <b>בחירה על המפה</b>.","ב<b>מי בוחר את הסרטים</b>: כולם מציעים ומצביעים, או רק המארח.","לחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם. המארח יכול גם להוסיף אנשים לפי שם."]],
+["nights","במפגש",["בראש העמוד: התאריך, המקום עם <b>Waze</b> ו-<b>Google Maps</b>, האורך הכולל, בערך מתי מסיימים ומי מגיע.","<b>הוספה ליומן</b> פותחת את יומן Google עם התאריך והמקום. שם קובעים מתי לקבל תזכורת.","הקשה על סרט פותחת פרטים וטריילר. אחרי הבחירה הסופית, בכרטיס המפגש בעמוד <b>מפגשים</b> יש כפתורי <b>▶</b> לצפייה.","👍 זו ההצבעה שלכם. הסרטים עם הכי הרבה קולות למעלה. המארח לוחץ <b>בחירה סופית</b> כדי לסיים את ההצבעה.","לכמה סרטים, המארח קובע ב<b>הגדרות המארח</b> כמה סרטים בתוכנית ואת ההפסקה, ואז לוחץ <b>לקבע את התוכנית</b>.","הסרטים שנבחרו נוספים לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו."]],
+["problems","משהו לא תקין?",["<b>רעיון או תקלה?</b> ☰ ← <b>שליחת משוב</b>. שם מופיעות הפניות שלכם, הסטטוס והתשובות.","<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
 let helpTab="start";
 function viewHelp(){
  const h=HELP[LANG],why=OPEN?[]:[["start",...(LANG==="he"?["למה צריך מפתח?",["נתוני הסרטים מגיעים מ-TMDB. עד ש-TMDB יאשרו שימוש משותף, כל אחד צריך מפתח חינמי משלו כדי לחפש ולהוסיף סרטים.","<b>בלי מפתח</b> אפשר לקבל סרטים ורשימות מקישור, להצטרף למפגש, להצביע, לכתוב בצ'אט ולבחור מה להביא.","בלי מפתח אי אפשר לחפש סרטים חדשים, ובמפגש אפשר להציע רק סרטים שכבר ברשימה."]]:["Why do I need a key?",["Movie data comes from TMDB. Until TMDB allows shared use, everyone needs their own free key to search and add movies.","<b>Without a key</b> you can get movies and lists from a link, join a movie night, vote, chat and choose what to bring.","Without a key you can't search for new movies, and on a movie night you can suggest only movies already in your list."]])]];
@@ -1299,6 +1355,52 @@ function viewHelp(){
  ${sections.filter(x=>x[0]===helpTab).map(x=>`<details class="box" open><summary>${x[1]}</summary><ul>${x[2].map(p=>`<li>${p}</li>`).join("")}</ul></details>`).join("")}`;
  $(".tabs .on")?.scrollIntoView({block:"nearest",inline:"center"});
 }
+/* Feedback goes to the app's own server. This phone keeps what it sent, each with a secret key to read the answer */
+const FEEDBACK="cinemaNight.feedback",KINDS={problem:"Problem",idea:"Idea",question:"Question"},STATES={new:"Sent",answered:"Answered",closed:"Closed",gone:"Removed"};
+const mySent=()=>stored(FEEDBACK,[]);
+const unread=()=>mySent().some(f=>f.reply&&f.reply!==f.seen);
+function sentHtml(){
+ return mySent().map(f=>`<div class="box sent"><p><span class="g">${t(KINDS[f.kind]||"Idea")} · ${esc(f.on)}</span><b class="${f.status==="answered"?"gold":"g"}">${t(STATES[f.status]||"Sent")}</b></p>
+ <p dir="auto">${esc(f.text)}</p>${f.reply?`<p class="answer" dir="auto">${t("Reply: ")}${esc(f.reply)}</p>`:""}</div>`).join("")||`<p class="g">${t("Nothing sent yet.")}</p>`;
+}
+function viewFeedback(){
+ $("#app").innerHTML=`<h1>${t("Feedback")}</h1><div class="box fb">
+ <select id="fbkind" aria-label="${t("Type")}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${t(v)}</option>`).join("")}</select>
+ <textarea id="fbtext" dir="auto" maxlength="1000" rows="5" placeholder="${t("What works, what doesn't, what is missing?")}" aria-label="${t("Send feedback")}"></textarea>
+ <input id="fbname" dir="auto" maxlength="80" placeholder="${t("Your name or email, if you want an answer")}" aria-label="${t("Your name or email, if you want an answer")}">
+ <p class="g">${t("It goes to the owner of this app, with the app version. Replies show here.")}</p><p class="warn" id="fberr" hidden></p>
+ <button type="button" class="wide" data-fbsend>${t("Send")}</button></div>
+ <h2>${t("My requests")}</h2><div id="fbsent">${sentHtml()}</div>`;
+ markRead();checkReplies();
+}
+/* What is on screen has been read */
+const markRead=()=>{if(mySent().length)keep(FEEDBACK,mySent().map(f=>({...f,seen:f.reply})))};
+async function checkReplies(){
+ const all=mySent();if(!all.length)return;
+ try{const r=await fetch(SERVER+"/api/feedback/status",{method:"POST",body:JSON.stringify({keys:all.map(f=>f.key)})});if(!r.ok)return;
+  const now=await r.json();
+  keep(FEEDBACK,mySent().map(f=>{const n=now.find(x=>x.key===f.key);return n?{...f,status:n.status,reply:n.reply||""}:f}));
+  if(route()[0]==="feedback"){$("#fbsent").innerHTML=sentHtml();markRead()}else drawReplies()}
+ catch(e){}
+}
+function drawReplies(){const el=$("#replies");if(el)el.innerHTML=unread()?`<div class="box"><p>${t("You have a reply to your feedback.")}</p><a class="btn wide" href="#/feedback">${t("View")}</a></div>`:""}
+async function sendFeedback(button){
+ const text=$("#fbtext").value.trim(),err=$("#fberr"),fail=m=>{err.textContent=t(m);err.hidden=false;button.disabled=false};
+ if(!text){fail("Write something first.");return}
+ button.disabled=true;err.hidden=true;
+ const key=token(),kind=$("#fbkind").value;
+ try{const r=await fetch(SERVER+"/api/feedback?c="+deviceId(),{method:"POST",body:JSON.stringify({text,kind,key,name:$("#fbname").value.trim(),ver:VERSION,lang:LANG})});
+  if(!r.ok)return fail((await r.text()).slice(0,120));
+  keep(FEEDBACK,[{key,kind,text,on:day(),status:"new",reply:""},...mySent()].slice(0,20));
+  $("#fbtext").value="";button.disabled=false;$("#fbsent").innerHTML=sentHtml();status(t("Thank you. Your feedback was sent."));setTimeout(()=>status(""),5000)}
+ catch(e){fail("Could not reach the server.")}
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if("feedback" in b.dataset){closeDrawer();location.hash="#/feedback"}
+ else if("fbsend" in b.dataset)sendFeedback(b);
+});
+addEventListener("load",()=>setTimeout(checkReplies,800));
 /* Server backup: encrypted here with a key made from the recovery code */
 const CODE="cinemaNight.backup",ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const myCode=()=>{try{return localStorage.getItem(CODE)||""}catch(e){return ""}};
@@ -1371,9 +1473,11 @@ const backupHtml=()=>`${backupBox()}
  <h2>${t("Backup file")}</h2><p class="g">${t("Your ratings and notes live only in this browser. Export now and then.")}</p><p class="g" id="persist"></p>
  <div class="g2"><button data-export>${t("Export backup")}</button><label class="btn">${t("Import backup")}<input type="file" id="imp" accept=".json" hidden></label></div>`;
 const menuHtml=()=>`<ul class="mlist">
+ ${installed()?"":`<li><button data-install><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>${t("Install app")}</button></li>`}
  <li><button data-menu="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>${t("Settings")}</button></li>
  <li><button data-menu="services"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>${t("Streaming services")}</button></li>
  <li><button data-menu="backup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>${t("Backup")}</button></li>
+ <li><button data-feedback><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/></svg>${t("Send feedback")}</button></li>
  <li><button data-shareapp><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>${t("Share this app")}</button></li>
  <li><a class="btn" href="#/help"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>${t("Help")}</a></li>
  <li><a class="btn" href="#/about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>${t("About, terms and privacy")}</a></li>
@@ -1414,12 +1518,12 @@ function render(){
  if(v==="settings"){history.replaceState(null,"","#/list");render();openDrawer("settings");return}
  /* A movie has its own header; every other page shares the top bar */
  document.body.classList.toggle("hasbar",v!=="m");document.body.classList.toggle("atroot",["list","foryou","nights","archive"].includes(v));
- ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,about:viewAbout,help:viewHelp,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id),nights:viewNights,newnight:viewNewNight,n:()=>viewNight(id)}[v]||viewList)();
+ ({list:viewList,m:()=>viewMovie(id),foryou:viewSuggestions,archive:viewArchive,about:viewAbout,help:viewHelp,feedback:viewFeedback,s:()=>viewShared(id),t:()=>viewShared(null,route().slice(1)),l:()=>viewSharedList(id),nm:()=>viewShared(null,[id,"-",""],true),nights:viewNights,newnight:viewNewNight,n:()=>viewNight(id)}[v]||viewList)();
  if(v==="m"&&find(id)?.d)prepareShare(find(id));
  headerFade();
  if(v!=="list")sel=null;selBar();
  paintDrawer();
- document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+(v==="n"||v==="newnight"?"nights":v)));
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#/"+(v==="n"||v==="newnight"||v==="nm"?"nights":v)));
 }
 const current=()=>find(route()[1]);
 /* Movie header: fades in over the backdrop as you scroll */
@@ -1506,6 +1610,7 @@ document.addEventListener("click",async e=>{
  else if("select" in x){sel=sel?null:new Set();redraw()}
  else if("endselect" in x){sel=null;redraw()}
  else if("tolist" in x){listDialog([...sel])}
+ else if("nightsel" in x){nightPicks=[...sel].map(find).filter(m=>m?.d?.id).slice(0,20).map(m=>({id:m.d.id,title:m.d.title,year:String(m.d.year||""),runtime:m.d.runtime||0,poster:m.d.poster||""}));sel=null;location.hash="#/newnight"}
  else if("lists" in x){listDialog([m.uid])}
  else if("pick" in x||"newlist" in x){const name="pick" in x?x.pick:listName($("#newlist").value);if(!name){status("Type a list name.");return}
   const many=picking.map(find).filter(Boolean);
@@ -1567,7 +1672,8 @@ document.addEventListener("change",async e=>{
  }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.open)location.hash="#/m/"+e.target.dataset.open});
-addEventListener("hashchange",()=>{setTimeout(welcome);closeDrawer();$("#peek").close();$("#lists").close();$("#choose").close();$("#mapdlg").close();clearTimeout(nightTimer);night=null;panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
+addEventListener("load",()=>setTimeout(offerInstall,1200));
+addEventListener("hashchange",()=>{$("#installdlg").close();setTimeout(welcome);closeDrawer();$("#peek").close();$("#lists").close();$("#choose").close();$("#mapdlg").close();if(route()[0]!=="newnight")nightPicks=[];clearTimeout(nightTimer);night=null;panel="";clearTimeout(timer);render();scrollTo(0,0);headerFade()});
 
 load();setLang();render();nativeSetup();
 if(!storageOk)status("This browser is not saving your data. Try Chrome or another browser.");
