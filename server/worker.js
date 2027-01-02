@@ -169,34 +169,56 @@ async function admin(req, url, env) {
         if (what === "close") await env.DB.prepare("UPDATE feedback SET status = 'closed' WHERE id = ?").bind(id).run();
         if (what === "reopen") await env.DB.prepare("UPDATE feedback SET status = CASE WHEN reply = '' THEN 'new' ELSE 'answered' END WHERE id = ?").bind(id).run();
       }
-      return Response.redirect(url.origin + "/admin", 303);
+      return Response.redirect(url.origin + "/admin" + url.search, 303);
     }
     await env.DB.prepare(f.get("do") === "block" ? "INSERT OR IGNORE INTO blocked VALUES (?)" : "DELETE FROM blocked WHERE net = ?").bind(net).run();
-    return Response.redirect(url.origin + "/admin", 303);
+    return Response.redirect(url.origin + "/admin" + url.search, 303);
   }
   const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC LIMIT 500").bind(today(6)).all()).results;
   const blocked = new Set((await env.DB.prepare("SELECT net FROM blocked").all()).results.map(r => r.net));
   const button = (net, what) => `<form method="post"><input type="hidden" name="net" value="${esc(net)}"><button name="do" value="${what}">${what === "block" ? "Block" : "Unblock"}</button></form>`;
   const now = rows.filter(r => r.day === today());
   const all = (await env.DB.prepare("SELECT id, day, name, text, ver, lang, kind, status, reply FROM feedback ORDER BY id DESC LIMIT 200").all()).results;
-  const act = (what, label) => `<button name="do" value="${what}">${label}</button>`;
-  const note = n => `<form method="post" class="note"><input type="hidden" name="id" value="${Number(n.id)}"><small>${esc(n.day)} · ${esc(n.ver)} · ${esc(n.lang)}${n.name ? " · " + esc(n.name) : ""} · ${esc(n.status)}</small><p dir="auto">${esc(n.text)}</p>` +
-    (n.status === "closed" ? (n.reply ? `<p dir="auto">Reply: ${esc(n.reply)}</p>` : "") + act("reopen", "Reopen") + " " + act("delfb", "Delete")
-      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply">${esc(n.reply)}</textarea>${act("reply", "Reply")} ${act("close", "Close")}`) + "</form>";
-  const open = all.filter(n => n.status !== "closed"), closed = all.filter(n => n.status === "closed");
-  const notes = [["problem", "Problems"], ["idea", "Ideas"], ["question", "Questions"]].map(([k, title]) => {
-    const list = open.filter(n => n.kind === k);
-    return `<h3>${title} (${list.length})</h3>${list.map(note).join("") || "<p>Nothing open</p>"}`;
-  }).join("") + `<details><summary>Closed (${closed.length})</summary>${closed.map(note).join("")}</details>`;
-  const table = rows.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
-  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinema Night usage</title>
-<style>body{font:15px system-ui;margin:16px;background:#16161a;color:#eee}table{border-collapse:collapse;width:100%}td{padding:6px;border-bottom:1px solid #333}.hot{color:#ffb454}form{display:inline}.note{border-bottom:1px solid #333;padding:8px 0}.note p{white-space:pre-wrap;margin:4px 0}.note{display:block}textarea{width:100%;box-sizing:border-box;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:inherit}button{height:36px;margin:6px 0;min-width:80px;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;font:inherit}</style>
-<h2>Requests</h2>
-${notes}
-<h2>Today: ${now.length} users, ${now.reduce((a, r) => a + r.n, 0)} lookups</h2>
-<p>⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Names are network / device codes.</p>
-<table>${table || "<tr><td>No use yet</td></tr>"}</table>
-${blocked.size ? "<h3>Blocked</h3>" + [...blocked].map(n => `<p>${esc(n.slice(0, 6))} ${button(n, "unblock")}</p>`).join("") : ""}`,
+  const open = all.filter(n => n.status !== "closed");
+  const tabs = [["problem", "Problems"], ["idea", "Ideas"], ["question", "Questions"], ["closed", "Closed"], ["usage", "Usage"]];
+  const inTab = k => k === "closed" ? all.filter(n => n.status === "closed") : open.filter(n => n.kind === k);
+  const asked = url.searchParams.get("tab");
+  /* Without a choice, the first group that has something waiting */
+  const tab = tabs.some(([k]) => k === asked) ? asked : (["problem", "idea", "question"].find(k => inTab(k).length) || "problem");
+  const nav = tabs.map(([k, title]) => `<a href="/admin?tab=${k}"${k === tab ? ' class="on" aria-current="page"' : ""}><b>${k === "usage" ? now.length : inTab(k).length}</b>${title}</a>`).join("");
+  const act = (what, label, style) => `<button name="do" value="${what}"${style ? ` class="${style}"` : ""}>${label}</button>`;
+  const kinds = { problem: "Problem", idea: "Idea", question: "Question" };
+  const note = n => `<form method="post" class="card"><input type="hidden" name="id" value="${Number(n.id)}">` +
+    `<header><span>${tab === "closed" ? esc(kinds[n.kind] || "Idea") + " · " : ""}${esc(n.day)}</span><em class="${esc(n.status)}">${esc(n.status)}</em></header>` +
+    `<p dir="auto">${esc(n.text)}</p><small>${n.name ? esc(n.name) + " · " : ""}version ${esc(n.ver)} · ${esc(n.lang)}</small>` +
+    (n.status === "closed" ? (n.reply ? `<p class="answer" dir="auto">${esc(n.reply)}</p>` : "") + `<div class="two">${act("reopen", "Reopen")}${`<button name="do" value="delfb" class="bad" onclick="return confirm('Delete this request for good?')">Delete</button>`}</div>`
+      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply" aria-label="Your reply">${esc(n.reply)}</textarea><div class="two">${act("close", "Close")}${act("reply", "Reply", "main")}</div>`) + "</form>";
+  const requests = () => inTab(tab).map(note).join("") || `<p class="none">${tab === "closed" ? "Nothing closed yet" : "Nothing waiting"}</p>`;
+  const usage = () => {
+    const table = rows.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
+    const sum = list => list.reduce((a, r) => a + r.n, 0);
+    return `<div class="stats"><div><b>${now.length}</b>users today</div><div><b>${sum(now)}</b>lookups today</div><div><b>${sum(rows)}</b>last 7 days</div></div>` +
+      `<div class="card"><table>${table || "<tr><td>No use yet</td></tr>"}</table></div>` +
+      (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${esc(n.slice(0, 6))}</td><td>${button(n, "unblock")}</td></tr>`).join("")}</table></div>` : "") +
+      `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Names are network / device codes.</p>`;
+  };
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#222229"><title>Cinema Night admin</title>
+<style>*{box-sizing:border-box}body{font:15px system-ui,sans-serif;margin:0;background:#16161a;color:#eee}
+.top{position:sticky;top:0;background:#222229;box-shadow:0 2px 6px #0006}.top>div,main{max-width:640px;margin:0 auto}
+h1{font-size:18px;margin:0;padding:14px 16px 8px}nav{display:flex}nav a{flex:1;min-width:0;text-align:center;padding:6px 2px 8px;font-size:12px;color:#aaa;text-decoration:none;border-bottom:3px solid transparent}
+nav b{display:block;font-size:18px;color:#eee}nav a.on{color:#85b7eb;border-bottom-color:#85b7eb}
+main{padding:12px}h2{font-size:14px;color:#aaa;margin:18px 4px 8px}
+.card{display:block;background:#222229;border-radius:12px;padding:12px;margin:0 0 12px}.card header{display:flex;justify-content:space-between;color:#999;font-size:13px}
+em{font-style:normal;font-weight:600;text-transform:capitalize}em.new{color:#85b7eb}em.answered{color:#ffb454}
+.card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}small{color:#999}.answer{border-left:3px solid #85b7eb;padding-left:8px}
+textarea{display:block;width:100%;margin:10px 0 0;background:#16161a;color:#eee;border:1px solid #444;border-radius:8px;padding:10px;font:inherit;resize:vertical}
+button{height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;padding:0 14px;font:inherit}button.main{background:#0c447c;border-color:#85b7eb}button.bad{color:#f0997b}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:#222229;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;color:#aaa}.stats b{display:block;font-size:22px;color:#eee}
+table{border-collapse:collapse;width:100%}td{padding:4px;border-bottom:1px solid #333;height:49px}td:last-child{text-align:right}tr:last-child td{border:0}.hot{color:#ffb454}td form{margin:0}
+.none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
+<div class="top"><div><h1>Cinema Night · Admin</h1><nav>${nav}</nav></div></div>
+<main>${tab === "usage" ? usage() : requests()}</main></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 

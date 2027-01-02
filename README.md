@@ -31,6 +31,8 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.30.1 (patch): streaming buttons are on the Nights event card, for the final choice only.
 - 0.31.0 (minor): offers to install the app on the first visit, and from the menu while it is not installed.
 - 0.32.0 (minor): feedback with type, status and replies; managed on the admin page, optionally announced on Telegram.
+- 0.32.1 (patch): bigger version button at the bottom of the menu, with a countdown for the owner shortcut.
+- 0.33.0 (minor): redesigned admin page with tabs for Problems, Ideas, Questions, Closed and Usage.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
