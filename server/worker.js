@@ -61,6 +61,8 @@ async function count(req, url, env) {
   const day = today(), net = await scramble(ip, env), c = url.searchParams.get("c") || "";
   const dev = /^[a-z0-9]{8,20}$/.test(c) ? c : "-";
   if (await env.DB.prepare("SELECT 1 FROM blocked WHERE net = ?").bind(net).first()) return [403, "Access from this network is blocked."];
+  /* One phone or browser, on any network. Kept in the same table with a "dev:" mark */
+  if (dev !== "-" && await env.DB.prepare("SELECT 1 FROM blocked WHERE net = ?").bind("dev:" + dev).first()) return [403, "This device is blocked."];
   const rows = (await env.DB.prepare("SELECT dev, n FROM usage WHERE day = ? AND net = ?").bind(day, net).all()).results;
   const mine = rows.find(r => r.dev === dev)?.n || 0, all = rows.reduce((a, r) => a + r.n, 0);
   if (mine >= PER_DAY || all >= NETWORK_PER_DAY) return [429, "Daily limit reached. It resets at midnight UTC."];
@@ -249,7 +251,11 @@ async function admin(req, url, env) {
   }
   const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC LIMIT 2000").bind(today(KEEP_DAYS)).all()).results;
   const blocked = new Set((await env.DB.prepare("SELECT net FROM blocked").all()).results.map(r => r.net));
-  const button = (net, what) => `<form method="post"><input type="hidden" name="net" value="${esc(net)}"><button name="do" value="${what}"${what === "block" ? ` onclick="return confirm('Block this network? Every device on it will be blocked.')"` : ""}>${what === "block" ? "Block" : "Unblock"}</button></form>`;
+  /* A key is a network code, or "dev:" and a device code */
+  const button = key => {
+    const off = blocked.has(key), ask = key.startsWith("dev:") ? "Block this device? It will be stopped on any network." : "Block this network? Every device on it will be blocked.";
+    return `<form method="post"><input type="hidden" name="net" value="${esc(key)}"><button name="do" value="${off ? "unblock" : "block"}"${off ? ' class="bad"' : ` onclick="return confirm('${ask}')"`}>${off ? "Unblock" : "Block"}</button></form>`;
+  };
   const now = rows.filter(r => r.day === today());
   const all = (await env.DB.prepare("SELECT id, day, name, text, ver, lang, kind, status, reply FROM feedback ORDER BY id DESC LIMIT 200").all()).results;
   const open = all.filter(n => n.status !== "closed");
@@ -286,21 +292,35 @@ async function admin(req, url, env) {
   const usage = () => {
     const sum = list => list.reduce((a, r) => a + r.n, 0);
     const days = [...new Set([today(), ...rows.map(r => r.day)])], users = [...new Set(rows.map(r => r.dev).filter(d => d !== "-"))].sort();
-    /* A day, a device, or both. Nothing chosen shows the last 7 days */
+    const nets = [...new Set(rows.map(r => r.net))].sort();
+    /* A day, a network, a device, or any mix. Nothing chosen shows the last 7 days */
     const day = days.includes(url.searchParams.get("day")) ? url.searchParams.get("day") : "";
     const user = users.includes(url.searchParams.get("user")) ? url.searchParams.get("user") : "";
-    const list = rows.filter(r => (!user || r.dev === user) && (day ? r.day === day : user ? true : r.day >= today(6)));
+    const net = nets.includes(url.searchParams.get("net")) ? url.searchParams.get("net") : "";
+    const list = rows.filter(r => (!user || r.dev === user) && (!net || r.net === net) && (day ? r.day === day : user || net ? true : r.day >= today(6)));
+    /* A tap on a column heading sorts by it, a second tap turns the order around. Default: newest day, busiest first */
+    const columns = [["day", "Day"], ["net", "Network"], ["dev", "Device"], ["n", "Lookups"]];
+    const sort = columns.some(([k]) => k === url.searchParams.get("sort")) ? url.searchParams.get("sort") : "";
+    const dir = url.searchParams.get("dir") === "asc" ? "asc" : "desc";
+    if (sort) list.sort((a, b) => (sort === "n" ? a.n - b.n : a[sort].localeCompare(b[sort])) * (dir === "asc" ? 1 : -1) || b.day.localeCompare(a.day) || b.n - a.n);
+    const head = columns.map(([k, title]) => {
+      const on = (sort || "day") === k, next = on ? (dir === "asc" ? "desc" : "asc") : k === "net" || k === "dev" ? "asc" : "desc";
+      const to = new URLSearchParams({ tab: "usage", day, net, user, sort: k, dir: next });
+      return `<th${on ? ` aria-sort="${dir === "asc" ? "ascending" : "descending"}"` : ""}><a href="/admin?${esc(to.toString())}">${title}${on ? (dir === "asc" ? " ▲" : " ▼") : ""}</a></th>`;
+    }).join("");
     const options = (all, chosen, first, label) => `<option value="">${first}</option>` + all.map(v => `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(label(v))}</option>`).join("");
     const filters = `<form method="get" class="filters"><input type="hidden" name="tab" value="usage">` +
-      `<select name="day" aria-label="Day" onchange="this.form.submit()">${options(days, day, "All days", v => v)}</select>` +
-      `<select name="user" aria-label="User" onchange="this.form.submit()">${options(users, user, "All users", v => "User " + v.slice(0, 4))}</select></form>`;
-    const table = list.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
-    const stats = day || user ? [[new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size, "users"], [sum(list), "lookups"], [new Set(list.map(r => r.day)).size, "active days"]]
+      (sort ? `<input type="hidden" name="sort" value="${sort}"><input type="hidden" name="dir" value="${dir}">` : "") +
+      `<label>Day<select name="day" onchange="this.form.submit()">${options(days, day, "All", v => v.slice(5))}</select></label>` +
+      `<label>Network<select name="net" onchange="this.form.submit()">${options(nets, net, "All", v => v.slice(0, 6))}</select></label>` +
+      `<label>Device<select name="user" onchange="this.form.submit()">${options(users, user, "All", v => v.slice(0, 4))}</select></label></form>`;
+    const table = list.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))}${button(r.net)}</td><td>${esc(r.dev.slice(0, 4))}${r.dev === "-" ? "" : button("dev:" + r.dev)}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td></tr>`).join("");
+    const stats = day || user || net ? [[new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size, "users"], [sum(list), "lookups"], [new Set(list.map(r => r.day)).size, "active days"]]
       : [[new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size, "users today"], [sum(now), "lookups today"], [sum(list), "last 7 days"]];
     return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` +
-      `<div class="card"><table>${table || "<tr><td>No use</td></tr>"}</table></div>` +
-      (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${esc(n.slice(0, 6))}</td><td>${button(n, "unblock")}</td></tr>`).join("")}</table></div>` : "") +
-      `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Names are network / device codes.</p>`;
+      `<div class="card"><table class="use">${table ? `<tr>${head}</tr>` + table : "<tr><td>No use</td></tr>"}</table></div>` +
+      (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${n.startsWith("dev:") ? "Device " + esc(n.slice(4, 8)) : "Network " + esc(n.slice(0, 6))}</td><td>${button(n)}</td></tr>`).join("")}</table></div>` : "") +
+      `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Network is a scrambled internet address, shared by everyone on the same Wi-Fi. Device is one phone or browser. Block under a network stops everyone on it. Block under a device stops that one on any network, until its browser data is cleared.</p>`;
   };
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#222229"><title>Cinema Night admin</title>
 <style>*{box-sizing:border-box}body{font:15px system-ui,sans-serif;margin:0;background:#16161a;color:#eee}
@@ -316,7 +336,7 @@ button{height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-ra
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:#222229;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;color:#aaa}.stats b{display:block;font-size:22px;color:#eee}
 table{border-collapse:collapse;width:100%}td{padding:4px;border-bottom:1px solid #333;height:49px}td:last-child{text-align:right}tr:last-child td{border:0}.hot{color:#ffb454}td form{margin:0}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}select{height:40px;width:100%;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:0 8px;font:inherit}.theirs{border-left:3px solid #777;padding-left:8px}.card p small{display:block}
+th{font-size:12px;font-weight:400;text-align:left;padding:0;border-bottom:1px solid #333}th a{display:block;padding:8px 4px;color:#999;text-decoration:none;white-space:nowrap}th[aria-sort] a{color:#85b7eb}.use td{white-space:nowrap;vertical-align:top;padding:8px 4px}.use td:last-child{text-align:left}.use button{display:block;height:34px;width:76px;padding:0;margin:4px 0 0;font-size:13px}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.filters label{font-size:12px;color:#999}.filters select{display:block;margin-top:4px;color:#eee;font-size:15px}select{height:40px;width:100%;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:0 8px;font:inherit}.theirs{border-left:3px solid #777;padding-left:8px}.card p small{display:block}
 .dev{display:block}.shot{display:block;max-width:100%;max-height:260px;margin:10px auto 8px;border-radius:8px}button.wide{width:100%;margin-top:8px}.card>.wide{display:block}form[id^=del]{display:none}
 .none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
 <div class="top"><div><h1>Cinema Night · Admin</h1><nav>${nav}</nav></div></div>

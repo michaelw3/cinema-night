@@ -39,6 +39,7 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.37.0 (minor): swipe left or right to move between the main tabs.
 - 0.37.1 (patch): no more jump of the bottom bar when swiping to the next tab.
 - 0.38.0 (minor): open the full movie page from the quick popup; details button when suggesting a movie and in lists from friends.
+- 0.39.0 (minor): usage page has labelled columns that sort on tap, a network filter, and blocking of single devices.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
