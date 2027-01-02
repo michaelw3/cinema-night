@@ -156,7 +156,7 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.36.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.37.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -1323,7 +1323,7 @@ function viewAbout(){
 }
 /* Help page: [tab, section, points] */
 const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies",lists:"Lists",share:"Sharing",backup:"Backup",problems:"Problems"},s:[
-["start","Getting started",["No account or key is needed.","On first start, pick your streaming services, or skip. You can change them in <b>☰ → Streaming services</b>.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
+["start","Getting started",["No account or key is needed.","Swipe left or right to move between <b>My movies</b>, <b>For you</b>, <b>Nights</b> and <b>Archive</b>.","On first start, pick your streaming services, or skip. You can change them in <b>☰ → Streaming services</b>.","Tap <b>+ TMDB</b> next to the search box to find a new movie, then tap <b>Add</b>.","Tap a movie to see its plot, trailers, cast and where to watch it."]],
 ["start","Put it on your home screen",["In Chrome: menu ⋮ → <b>Add to home screen</b> → Install.","The installed app may start empty. Export a backup first, then import it there."]],
 ["movies","Finding movies",["The search box looks through your own list: title, actor, director, genre, year or words from the plot. With <b>+ TMDB</b> on, it searches all movies by title.","The filter button has All, To watch, Watched, genre, My services, Select, and your lists once you have one.","With <b>+ TMDB</b> on, pick a genre, a year or a decade to browse popular movies, with or without a title.","Tap a search result to preview it before adding."]],
 ["movies","Watching",["Tap <b>▶</b> with a service name to look for the movie on that service. Netflix, Prime Video, Apple TV, YouTube and Google Play open a title search; others open TMDB's page of places to watch.","What is shown depends on your country, and comes from JustWatch."]],
@@ -1337,7 +1337,7 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 ["nights","At the movie night",["The top shows the date, the place with <b>Waze</b> and <b>Google Maps</b>, the total length, about when it ends and who is coming.","<b>Add to calendar</b> opens Google Calendar with the date and place. Set the reminder time there.","Tap a movie to read about it and watch the trailer. After the final choice, the event on the <b>Nights</b> page has <b>▶</b> buttons to stream it.","👍 is your vote. The movies with most votes are on top. The host taps <b>Final choice</b> to end voting.","For several movies, the host sets <b>Movies in the lineup</b> and the break in <b>Host settings</b>, then taps <b>Lock this lineup</b>.","The chosen movies are added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to say you'll bring it."]],
 ["problems","Something is wrong?",["<b>An idea or a fault?</b> ☰ → <b>Send feedback</b>. Your requests, their status and replies are listed there.","<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
 he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סרטים",lists:"רשימות",share:"שיתוף",backup:"גיבוי",problems:"תקלות"},s:[
-["start","איך מתחילים",["לא צריך חשבון או מפתח.","בהפעלה הראשונה בוחרים שירותי סטרימינג, או מדלגים. אפשר לשנות ב<b>☰ ← שירותי סטרימינג</b>.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
+["start","איך מתחילים",["החליקו ימינה או שמאלה כדי לעבור בין <b>הסרטים שלי</b>, <b>בשבילך</b>, <b>מפגשים</b> ו<b>ארכיון</b>.","לא צריך חשבון או מפתח.","בהפעלה הראשונה בוחרים שירותי סטרימינג, או מדלגים. אפשר לשנות ב<b>☰ ← שירותי סטרימינג</b>.","לחצו על <b>+ TMDB</b> ליד תיבת החיפוש כדי למצוא סרט חדש, ואז <b>הוספה</b>.","לחיצה על סרט מציגה תקציר, טריילרים, שחקנים ואיפה לצפות."]],
 ["start","הוספה למסך הבית",["ב-Chrome: תפריט ⋮ ← <b>הוספה למסך הבית</b> ← התקנה.","האפליקציה המותקנת עשויה להתחיל ריקה. ייצאו קודם גיבוי וייבאו אותו שם."]],
 ["movies","חיפוש סרטים",["תיבת החיפוש מחפשת ברשימה שלכם: שם, שחקן, במאי, ז'אנר, שנה או מילים מהעלילה. כש-<b>+ TMDB</b> דולק, החיפוש הוא בכל הסרטים לפי שם.","בכפתור הסינון: הכול, לצפייה, נצפו, ז'אנר, השירותים שלי, בחירה, והרשימות שלכם כשיש.","כש-<b>+ TMDB</b> דולק, בחרו ז'אנר, שנה או עשור כדי לדפדף בסרטים פופולריים, עם או בלי שם.","לחיצה על תוצאה מציגה תצוגה מקדימה לפני ההוספה."]],
 ["movies","צפייה בסרט",["לחצו על <b>▶</b> עם שם השירות כדי לחפש את הסרט שם. Netflix, Prime Video, Apple TV, YouTube ו-Google Play פותחים חיפוש לפי שם; שירותים אחרים פותחים את עמוד אפשרויות הצפייה ב-TMDB.","מה שמוצג תלוי במדינה שלכם, ומגיע מ-JustWatch."]],
@@ -1604,6 +1604,23 @@ new MutationObserver(barTitle).observe($("#app"),{childList:true,subtree:true,ch
 let moved=0;addEventListener("hashchange",()=>moved++);
 /* Swiping in from the side opens the menu. The very edge is Android's own back gesture, so the area is wider */
 let pull=null;
+/* A sideways swipe moves between the main tabs. The strip by the menu edge is left to the menu */
+const TABS=["list","foryou","nights","archive"];
+const scrollsSideways=el=>{for(;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
+let across=null;
+addEventListener("touchstart",e=>{const x=e.touches[0].clientX,side=LANG==="he"?innerWidth-x:x,at=TABS.indexOf(route()[0]||"list");
+ across=e.touches.length===1&&at>=0&&side>=90&&!sel&&!document.querySelector("dialog[open]")&&!e.target.closest("input,select,textarea,.cal,#map,nav,header")&&!scrollsSideways(e.target)?[x,e.touches[0].clientY,Date.now(),at]:null},{passive:true});
+addEventListener("touchmove",e=>{if(e.touches.length>1)across=null},{passive:true});
+addEventListener("touchcancel",()=>across=null,{passive:true});
+addEventListener("touchend",e=>{
+ if(!across)return;const [x,y,when,at]=across;across=null;
+ const dx=(e.changedTouches[0].clientX-x)*(LANG==="he"?-1:1),dy=Math.abs(e.changedTouches[0].clientY-y);
+ if(Math.abs(dx)<70||Math.abs(dx)<dy*2||Date.now()-when>700)return;
+ const next=at+(dx<0?1:-1);if(!TABS[next])return;
+ /* After the new page is drawn, it slides in from the side it came from */
+ addEventListener("hashchange",()=>{const app=$("#app"),from=(dx<0?1:-1)*(LANG==="he"?-1:1);app.animate?.([{transform:`translateX(${from*32}px)`,opacity:.4},{transform:"none",opacity:1}],{duration:matchMedia("(prefers-reduced-motion: reduce)").matches?0:180,easing:"ease-out"})},{once:true});
+ location.hash="#/"+TABS[next];
+},{passive:true});
 addEventListener("touchstart",e=>{const x=e.touches[0].clientX,side=LANG==="he"?innerWidth-x:x;pull=side<90&&!document.querySelector("dialog[open]")&&!e.target.closest("input,select,textarea,.cal,.tabs")?[x,e.touches[0].clientY]:null},{passive:true});
 addEventListener("touchmove",e=>{if(!pull)return;const dx=(e.touches[0].clientX-pull[0])*(LANG==="he"?-1:1),dy=Math.abs(e.touches[0].clientY-pull[1]);
  if(dy>40)pull=null;else if(dx>55){pull=null;openDrawer("menu")}},{passive:true});
