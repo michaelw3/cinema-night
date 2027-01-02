@@ -20,6 +20,7 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.22.0 (minor): movie night lineup with several movies, breaks and end time; what to bring as a tick list.
 - 0.23.0 (minor): pick your streaming services on first start, from all in your country, and a notice when a movie on your list arrives on one of yours.
 - 0.23.1 (patch): streaming country and services have their own page in the menu.
+- 0.24.0 (minor): tap a streaming service on a movie to look for it there; filters behind one button; search your list by actor, director, genre or plot.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
