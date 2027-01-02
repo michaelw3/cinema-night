@@ -165,6 +165,9 @@ function details(d, b) {
   d.title = clip(b.title, 60) || d.title || "Movie night";
   d.when = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(b.when) ? b.when : "";
   d.place = clip(b.place, 80);
+  d.address = clip(b.address, 160);
+  const point = typeof b.lat === "number" && typeof b.lon === "number" && Math.abs(b.lat) <= 90 && Math.abs(b.lon) <= 180;
+  d.lat = point ? b.lat : null; d.lon = point ? b.lon : null;
 }
 
 /* Changes the night. Returns an error message if that is not allowed. */
@@ -174,6 +177,9 @@ function change(d, me, b, hash) {
     if (me) return null;
     const name = clip(b.name, 30);
     if (!name) return "Type your name.";
+    /* Somebody the host already added by name takes that place */
+    const added = d.members.find(m => m.guest && m.name.toLowerCase() === name.toLowerCase());
+    if (added) { added.h = hash; delete added.guest; return null; }
     if (d.members.length >= 30) return "This movie night is full.";
     d.members.push({ id: random(6), name, h: hash, rsvp: "" });
     return null;
@@ -223,7 +229,13 @@ function change(d, me, b, hash) {
     if (host) return "The host can't leave. End the movie night instead.";
     drop(me.id);
   } else if (!host) return "Only the host can do that.";
-  else if (b.do === "settings") {
+  else if (b.do === "addGuest") {
+    const name = clip(b.name, 30);
+    if (!name) return "Type your name.";
+    if (d.members.length >= 30) return "This movie night is full.";
+    if (d.members.some(m => m.name.toLowerCase() === name.toLowerCase())) return "That name is already on the list.";
+    d.members.push({ id: random(6), name, h: "", guest: true, rsvp: "yes" });
+  } else if (b.do === "settings") {
     details(d, b);
     d.maxSuggest = whole(b.maxSuggest, 1, 10, d.maxSuggest);
     d.maxVotes = whole(b.maxVotes, 0, 20, d.maxVotes);
