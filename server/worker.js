@@ -425,10 +425,10 @@ async function admin(req, url, env) {
           `</g></svg>` + parts.map(p => row(p, `<i style="background:${p.color}"></i><span>${esc(p.label)}</span><span>${p.n} · ${Math.round(p.share)}%</span>`)).join("");
       } else graph = parts.map(p => row(p, `<span>${esc(p.label)}</span><u><s style="width:${p.n / parts.reduce((a, x) => Math.max(a, x.n), 1) * 100}%"></s></u><span>${p.n}</span>`)).join("");
     }
-    const count = sum(list), who = people(list);
+    const count = sum(list), who = people(list), where = new Set(list.map(r => r.net)).size;
     const save = (kind, label) => `<a class="save" href="${link({ export: kind })}" download>${label}</a>`;
     return `<div class="presets">${preset("Today", 0)}${preset("7 days", 6)}${preset("30 days", 29)}</div>` + calendar + choices +
-      `<div class="stats two-up"><div><b>${count}</b>${count === 1 ? "lookup" : "lookups"}</div><div><b>${who}</b>${who === 1 ? "device" : "devices"}</div></div>` +
+      `<div class="stats"><div><b>${count}</b>${count === 1 ? "lookup" : "lookups"}</div><div><b>${who}</b>${who === 1 ? "device" : "devices"}</div><div><b>${where}</b>${where === 1 ? "network" : "networks"}</div></div>` +
       `<div class="card">${graph}</div><h2>Download spreadsheet (CSV)</h2><div class="pairs">${save("detail", "Detailed rows")}${save("summary", "Summary")}</div>`;
   };
   const wanted = url.searchParams.get("export");
@@ -461,7 +461,7 @@ th{font-size:12px;font-weight:400;text-align:left;padding:0;border-bottom:1px so
 h3{font-size:13px;font-weight:400;color:#999;margin:0 0 8px}.chart{display:block;width:100%;height:auto}.chart text{fill:#eee;font-size:10px;text-anchor:middle}.chart text.d{fill:#999}.save{display:flex;align-items:center;justify-content:center;height:40px;margin:0 0 12px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;text-decoration:none}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.presets a,.cal summary{display:flex;align-items:center;justify-content:center;height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-radius:8px;text-decoration:none}.presets a.on{background:#0c447c;border-color:#85b7eb}
 .cal{margin-bottom:8px;scroll-margin-top:100px}.cal summary{list-style:none}.cal summary::-webkit-details-marker{display:none}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center;font-size:13px}.grid>*{display:flex;align-items:center;justify-content:center;height:36px;color:#eee;text-decoration:none;font-weight:400;border-radius:6px}.grid b,.grid .off{color:#666}.grid a.in{background:#1d3550}.grid a.end{background:#0c447c}.cal p{margin:6px 0;text-align:center;font-size:12px;color:#999}
-.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.pairs label{font-size:12px;color:#999}.pairs select{display:block;margin-top:4px;color:#eee;font-size:15px}.stats.two-up{grid-template-columns:1fr 1fr}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.pairs label{font-size:12px;color:#999}.pairs select{display:block;margin-top:4px;color:#eee;font-size:15px}
 .pie{display:block;width:150px;height:150px;margin:0 auto 10px}.part{display:flex;align-items:center;gap:8px;min-height:36px;color:#eee;text-decoration:none}.part span:first-of-type{width:64px}.part i{width:12px;height:12px;border-radius:3px}.part i~span:last-child{margin-left:auto;color:#999}.part u{flex:1;text-decoration:none}.part s{display:block;height:14px;border-radius:3px;background:#85b7eb;text-decoration:none}
 .gone{color:#ffb454;font-size:13px}.only button{width:100%;margin-top:8px}
 .none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
