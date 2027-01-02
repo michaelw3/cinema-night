@@ -37,6 +37,7 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.35.0 (minor): a picture with feedback, shrunk on the phone; phone, system and browser on problem reports.
 - 0.36.0 (minor): the server backup also moves movie nights, feedback requests, name, language and device code.
 - 0.37.0 (minor): swipe left or right to move between the main tabs.
+- 0.37.1 (patch): no more jump of the bottom bar when swiping to the next tab.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
