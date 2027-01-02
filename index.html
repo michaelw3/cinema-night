@@ -128,6 +128,9 @@ dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-w
 #map .zoom{position:absolute;right:8px;top:8px;display:grid;gap:8px}#map .zoom button{width:44px;height:44px;padding:0;font-size:22px;background:#222229}
 #map small{position:absolute;right:0;bottom:0;background:#fffd;color:#222;padding:1px 6px;font-size:11px}#map small a{color:#222}
 #mapdlg{width:min(94vw,420px);padding:12px;max-height:92vh}
+/* Long text wraps inside its button instead of spilling out */
+button.wide,a.btn.wide,.bring button{height:auto;min-height:44px;padding-block:8px;white-space:normal;min-width:0;overflow-wrap:anywhere}
+button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.choice .poster{flex:none;width:40px;height:60px;font-size:13px}.choice>span{flex:1;min-width:0}.choice small{display:block;margin-top:2px}
 #svc{padding:16px}#svc[open]{display:flex;flex-direction:column;overflow:hidden}#svc>*{flex:none}#svc>.tiles{flex:0 1 auto;min-height:0;overflow:auto;grid-auto-rows:48px}#svc>*{margin:0 0 8px}#svc>:last-child{margin:0}#svc .tiles{margin:12px 0 8px}#svc .wide{margin:0 0 8px}#svc .g2{margin:0}
 .cal button{border-radius:8px}
 [dir=rtl] .clamp{text-align:right}
@@ -144,7 +147,7 @@ dialog.side{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,88vw);max-w
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.27.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.27.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -951,7 +954,7 @@ function chooser(){
 function drawChoices(q,extra=[]){
  const own=S.movies.filter(m=>m.d?.id&&!m.archived&&norm(titleOf(m)+" "+original(m)).includes(norm(q))).map(m=>({id:m.d.id,title:m.d.title,show:titleOf(m),year:m.d.year,poster:m.d.poster}));
  choices=[...own,...extra.filter(x=>!own.some(o=>o.id===x.id))].filter(x=>!night.movies.some(m=>m.id===x.id)).slice(0,30);
- $("#cl").innerHTML=choices.map(x=>`<button class="wide" data-night="suggest" data-arg="${x.id}"><bdi>${esc(x.show)}</bdi> <span class="g">${esc(x.year)}</span></button>`).join("")||`<p class="g">${t("Nothing found.")}</p>`;
+ $("#cl").innerHTML=choices.map(x=>`<button class="wide choice" data-night="suggest" data-arg="${x.id}">${poster(x.poster,x.show)}<span><bdi>${esc(x.show)}</bdi><small class="g">${esc(x.year)}</small></span></button>`).join("")||`<p class="g">${t("Nothing found.")}</p>`;
 }
 function searchChoices(q){
  drawChoices(q);clearTimeout(chooseTimer);
