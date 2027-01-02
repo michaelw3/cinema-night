@@ -8,6 +8,8 @@ const APPEND = "credits,videos,reviews,keywords,recommendations,similar,watch/pr
 const PER_MINUTE = 90;      // per network
 const PER_DAY = 300;        // per user (device on a network)
 const NETWORK_PER_DAY = 900; // all devices on one network together
+const FEEDBACK_MAX = 160000; // characters in one request, picture included
+const PICTURE_COUNT = 500;   // pictures kept in total
 const FLAG_AT = 150;        // shown as unusual on the admin page
 const KEEP_DAYS = 30;
 const BACKUP_MAX = 100000;   // characters per backup
@@ -43,7 +45,10 @@ async function setup(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS blocked (net TEXT PRIMARY KEY) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (id TEXT PRIMARY KEY, data TEXT, day TEXT) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS nights (id TEXT PRIMARY KEY, data TEXT, ver INTEGER, day TEXT) WITHOUT ROWID"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, day TEXT, name TEXT, text TEXT, ver TEXT, lang TEXT, kind TEXT, status TEXT, reply TEXT, token TEXT)")
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, day TEXT, name TEXT, text TEXT, ver TEXT, lang TEXT, kind TEXT, status TEXT, reply TEXT, token TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS followups (id INTEGER PRIMARY KEY, fid INTEGER, who TEXT, text TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS extras (fid INTEGER PRIMARY KEY, device TEXT, ask INTEGER DEFAULT 0, asks INTEGER DEFAULT 0)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pictures (id INTEGER PRIMARY KEY, fid INTEGER, image TEXT)")
   ]);
   ready = true;
 }
@@ -111,26 +116,74 @@ function route(url) {
 
 /* Feedback from the app. Also sent to the owner's Telegram if TG_TOKEN and TG_CHAT are set */
 async function feedback(req, url, env, text) {
-  if (Number(req.headers.get("Content-Length")) > 6000) return text("Too big", 413);
+  if (Number(req.headers.get("Content-Length")) > FEEDBACK_MAX) return text("Too big", 413);
   let b;
-  try { const raw = await req.text(); if (raw.length > 6000) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
+  try { const raw = await req.text(); if (raw.length > FEEDBACK_MAX) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
   const message = String(b?.text ?? "").trim().slice(0, 1000);
   if (!message) return text("Write something first.", 400);
+  const image = asPicture(b.image);
+  if (image === null) return text("This is not a picture.", 400);
   const no = await count(req, url, env);
   if (no) return text(no[1], no[0]);
+  if (image && await noRoom(env)) return text("The server has no room for more pictures. Send without one.", 507);
   if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE day = ?").bind(today()).first()).n >= 100) return text("Too much feedback today. Try again tomorrow.", 429);
   const name = clip(b.name, 80), ver = clip(b.ver, 12), lang = clip(b.lang, 5);
   const kind = ["problem", "idea", "question"].includes(b.kind) ? b.kind : "idea";
   /* Only a scrambled form of the sender's key is kept */
   const token = /^[a-z0-9]{20,64}$/.test(b.key) ? await sha256(b.key) : "";
   await env.DB.prepare("INSERT INTO feedback (day, name, text, ver, lang, kind, status, reply, token) VALUES (?, ?, ?, ?, ?, ?, 'new', '', ?)").bind(today(), name, message, ver, lang, kind, token).run();
-  await env.DB.prepare("DELETE FROM feedback WHERE day < ?").bind(today(365)).run();
-  if (env.TG_TOKEN && env.TG_CHAT) {
-    try {
-      await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: env.TG_CHAT, text: "Cinema Night " + kind + " (" + ver + ", " + lang + ")\n" + (name ? "From: " + name + "\n" : "") + "\n" + message }) });
-    } catch (e) {} // it is saved either way
+  const device = kind === "problem" ? clip(b.device, 240) : "";
+  if (device || image) {
+    const row = await env.DB.prepare("SELECT MAX(id) AS id FROM feedback WHERE token = ?").bind(token).first();
+    await env.DB.prepare("INSERT OR REPLACE INTO extras (fid, device, ask, asks) VALUES (?, ?, 0, 0)").bind(row.id, device).run();
+    if (image) await env.DB.prepare("INSERT INTO pictures (fid, image) VALUES (?, ?)").bind(row.id, image).run();
   }
+  await env.DB.prepare("DELETE FROM feedback WHERE day < ?").bind(today(365)).run();
+  await env.DB.prepare("DELETE FROM followups WHERE fid NOT IN (SELECT id FROM feedback)").run();
+  await env.DB.prepare("DELETE FROM extras WHERE fid NOT IN (SELECT id FROM feedback)").run();
+  await env.DB.prepare("DELETE FROM pictures WHERE fid NOT IN (SELECT id FROM feedback)").run();
+  await tell(env, "Cinema Night " + kind + " (" + ver + ", " + lang + ")\n" + (name ? "From: " + name + "\n" : "") + (device ? device + "\n" : "") + (image ? "With a picture\n" : "") + "\n" + message);
+  return text("ok", 200);
+}
+
+/* Telegram notice to the owner, when set up */
+async function tell(env, message) {
+  if (!env.TG_TOKEN || !env.TG_CHAT) return;
+  try {
+    await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TG_CHAT, text: message }) });
+  } catch (e) {} // it is saved either way
+}
+
+/* Only a small JPEG, as the app makes it. Null if it is something else */
+const asPicture = v => !v ? "" : typeof v === "string" && v.length <= 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : null;
+const noRoom = async env => (await env.DB.prepare("SELECT COUNT(*) AS n FROM pictures").first()).n >= PICTURE_COUNT;
+
+/* The sender writes again under their own request */
+async function feedbackMore(req, url, env, text) {
+  if (Number(req.headers.get("Content-Length")) > FEEDBACK_MAX) return text("Too big", 413);
+  let b;
+  try { const raw = await req.text(); if (raw.length > FEEDBACK_MAX) return text("Too big", 413); b = JSON.parse(raw); } catch (e) { return text("Bad request", 400); }
+  const message = String(b?.text ?? "").trim().slice(0, 1000);
+  const image = asPicture(b.image);
+  if (image === null) return text("This is not a picture.", 400);
+  if (!message && !image) return text("Write something first.", 400);
+  if (!/^[a-z0-9]{20,64}$/.test(b.key)) return text("Bad request", 400);
+  const no = await count(req, url, env);
+  if (no) return text(no[1], no[0]);
+  const row = await env.DB.prepare("SELECT id, status, text FROM feedback WHERE token = ?").bind(await sha256(b.key)).first();
+  /* Writing under a closed request opens it again */
+  if (!row) return text("This request was removed.", 404);
+  if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM followups WHERE fid = ?").bind(row.id).first()).n >= 20) return text("This conversation is full.", 429);
+  if (image) {
+    if (!(await env.DB.prepare("SELECT ask FROM extras WHERE fid = ?").bind(row.id).first())?.ask) return text("A picture was not asked for.", 403);
+    if (await noRoom(env)) return text("The server has no room for more pictures. Send without one.", 507);
+    await env.DB.prepare("INSERT INTO pictures (fid, image) VALUES (?, ?)").bind(row.id, image).run();
+    await env.DB.prepare("UPDATE extras SET ask = 0 WHERE fid = ?").bind(row.id).run();
+  }
+  await env.DB.prepare("INSERT INTO followups (fid, who, text) VALUES (?, 'user', ?)").bind(row.id, message || "📎").run();
+  await env.DB.prepare("UPDATE feedback SET status = 'new' WHERE id = ?").bind(row.id).run();
+  await tell(env, "Cinema Night: " + (row.status === "closed" ? "reopened" : "a new message under") + " \"" + row.text.slice(0, 80) + "\"\n\n" + (image ? "With a picture\n" : "") + message);
   return text("ok", 200);
 }
 
@@ -143,8 +196,10 @@ async function feedbackStatus(req, env, text) {
   await setup(env);
   const out = [];
   for (const key of keys) {
-    const row = await env.DB.prepare("SELECT status, reply FROM feedback WHERE token = ?").bind(await sha256(key)).first();
-    out.push({ key, status: row?.status || "gone", reply: row?.reply || "" });
+    const row = await env.DB.prepare("SELECT id, status, reply FROM feedback WHERE token = ?").bind(await sha256(key)).first();
+    const more = row ? (await env.DB.prepare("SELECT who, text FROM followups WHERE fid = ? ORDER BY id").bind(row.id).all()).results : [];
+    const x = row ? await env.DB.prepare("SELECT ask, asks FROM extras WHERE fid = ?").bind(row.id).first() : null;
+    out.push({ key, status: row?.status || "gone", reply: row?.reply || "", more, ask: x?.ask && row.status !== "closed" ? x.asks : 0 });
   }
   return text(JSON.stringify(out), 200);
 }
@@ -157,26 +212,44 @@ async function admin(req, url, env) {
   if (busy("admin|" + req.headers.get("CF-Connecting-IP"))) return new Response("Too many requests", { status: 429 });
   if (!pass || await scramble(pass, env) !== await scramble(env.ADMIN_KEY, env)) return ask();
   await setup(env);
+  if (req.method === "GET" && url.searchParams.has("picture")) {
+    const row = await env.DB.prepare("SELECT image FROM pictures WHERE id = ?").bind(Number(url.searchParams.get("picture"))).first();
+    if (!row?.image) return new Response("No picture", { status: 404 });
+    return new Response(Uint8Array.from(atob(row.image.split(",")[1]), c => c.charCodeAt(0)), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  }
   if (req.method === "POST") {
     if (req.headers.get("Origin") !== url.origin) return new Response("Not allowed", { status: 403 });
     const f = await req.formData(), net = String(f.get("net"));
     const what = f.get("do"), id = Number(f.get("id")), reply = String(f.get("reply") ?? "").trim().slice(0, 1000);
-    if (["reply", "close", "reopen", "delfb"].includes(what)) {
-      if (what === "delfb") await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
-      else {
+    if (["reply", "close", "reopen", "delfb", "delpic", "askpic"].includes(what)) {
+      if (what === "delpic") await env.DB.prepare("DELETE FROM pictures WHERE id = ?").bind(Number(f.get("picture"))).run();
+      else if (what === "delfb") {
+        await env.DB.prepare("DELETE FROM extras WHERE fid = ?").bind(id).run();
+        await env.DB.prepare("DELETE FROM pictures WHERE fid = ?").bind(id).run();
+        await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
+        await env.DB.prepare("DELETE FROM followups WHERE fid = ?").bind(id).run();
+      } else {
         /* A typed reply is saved with Reply and with Close */
-        if (reply) await env.DB.prepare("UPDATE feedback SET reply = ?, status = 'answered' WHERE id = ?").bind(reply, id).run();
+        if (reply) {
+          /* The first answer can be edited until the sender writes again. After that each answer is a new message */
+          const talk = await env.DB.prepare("SELECT 1 FROM followups WHERE fid = ?").bind(id).first();
+          if (talk) await env.DB.prepare("INSERT INTO followups (fid, who, text) VALUES (?, 'owner', ?)").bind(id, reply).run();
+          else await env.DB.prepare("UPDATE feedback SET reply = ? WHERE id = ?").bind(reply, id).run();
+          await env.DB.prepare("UPDATE feedback SET status = 'answered' WHERE id = ?").bind(id).run();
+        }
+        /* Opens room for one more picture */
+        if (what === "askpic") await env.DB.prepare("INSERT INTO extras (fid, device, ask, asks) VALUES (?, '', 1, 1) ON CONFLICT (fid) DO UPDATE SET ask = 1, asks = asks + 1").bind(id).run();
         if (what === "close") await env.DB.prepare("UPDATE feedback SET status = 'closed' WHERE id = ?").bind(id).run();
-        if (what === "reopen") await env.DB.prepare("UPDATE feedback SET status = CASE WHEN reply = '' THEN 'new' ELSE 'answered' END WHERE id = ?").bind(id).run();
+        if (what === "reopen") await env.DB.prepare("UPDATE feedback SET status = CASE WHEN COALESCE((SELECT who FROM followups WHERE fid = feedback.id ORDER BY id DESC LIMIT 1), CASE WHEN reply = '' THEN 'user' ELSE 'owner' END) = 'owner' THEN 'answered' ELSE 'new' END WHERE id = ?").bind(id).run();
       }
       return Response.redirect(url.origin + "/admin" + url.search, 303);
     }
     await env.DB.prepare(f.get("do") === "block" ? "INSERT OR IGNORE INTO blocked VALUES (?)" : "DELETE FROM blocked WHERE net = ?").bind(net).run();
     return Response.redirect(url.origin + "/admin" + url.search, 303);
   }
-  const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC LIMIT 500").bind(today(6)).all()).results;
+  const rows = (await env.DB.prepare("SELECT day, net, dev, n FROM usage WHERE day >= ? ORDER BY day DESC, n DESC LIMIT 2000").bind(today(KEEP_DAYS)).all()).results;
   const blocked = new Set((await env.DB.prepare("SELECT net FROM blocked").all()).results.map(r => r.net));
-  const button = (net, what) => `<form method="post"><input type="hidden" name="net" value="${esc(net)}"><button name="do" value="${what}">${what === "block" ? "Block" : "Unblock"}</button></form>`;
+  const button = (net, what) => `<form method="post"><input type="hidden" name="net" value="${esc(net)}"><button name="do" value="${what}"${what === "block" ? ` onclick="return confirm('Block this network? Every device on it will be blocked.')"` : ""}>${what === "block" ? "Block" : "Unblock"}</button></form>`;
   const now = rows.filter(r => r.day === today());
   const all = (await env.DB.prepare("SELECT id, day, name, text, ver, lang, kind, status, reply FROM feedback ORDER BY id DESC LIMIT 200").all()).results;
   const open = all.filter(n => n.status !== "closed");
@@ -185,20 +258,47 @@ async function admin(req, url, env) {
   const asked = url.searchParams.get("tab");
   /* Without a choice, the first group that has something waiting */
   const tab = tabs.some(([k]) => k === asked) ? asked : (["problem", "idea", "question"].find(k => inTab(k).length) || "problem");
-  const nav = tabs.map(([k, title]) => `<a href="/admin?tab=${k}"${k === tab ? ' class="on" aria-current="page"' : ""}><b>${k === "usage" ? now.length : inTab(k).length}</b>${title}</a>`).join("");
+  const nav = tabs.map(([k, title]) => `<a href="/admin?tab=${k}"${k === tab ? ' class="on" aria-current="page"' : ""}><b>${k === "usage" ? new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size : inTab(k).length}</b>${title}</a>`).join("");
+  const talk = new Map();
+  for (const m of (await env.DB.prepare("SELECT fid, who, text FROM followups ORDER BY id").all()).results) talk.set(m.fid, [...(talk.get(m.fid) || []), m]);
+  const extra = new Map((await env.DB.prepare("SELECT fid, device, ask FROM extras").all()).results.map(r => [r.fid, r]));
+  const pics = new Map();
+  for (const p of (await env.DB.prepare("SELECT id, fid FROM pictures ORDER BY id").all()).results) pics.set(p.fid, [...(pics.get(p.fid) || []), p.id]);
+  /* A form holds one picture id, so each Delete picture button is its own small form after the card */
+  const attached = n => {
+    const x = extra.get(n.id);
+    return (x?.device ? `<small class="dev">${esc(x.device)}</small>` : "") + (pics.get(n.id) || []).map(p =>
+      `<a href="/admin?picture=${p}" target="_blank"><img class="shot" loading="lazy" alt="Picture sent with this request" src="/admin?picture=${p}"></a>` +
+      `<button name="picture" value="${p}" form="del${p}" class="bad wide">Delete picture</button>`).join("");
+  };
+  const removers = n => (pics.get(n.id) || []).map(p => `<form method="post" id="del${p}" onsubmit="return confirm('Delete this picture for good?')"><input type="hidden" name="do" value="delpic"><input type="hidden" name="id" value="${Number(n.id)}"></form>`).join("");
+  const asking = n => extra.get(n.id)?.ask ? `<p class="none">Waiting for one more picture</p>` : act("askpic", "Ask for a picture", "wide");
+  const bubble = (who, words) => `<p class="${who === "owner" ? "answer" : "theirs"}" dir="auto"><small>${who === "owner" ? "You" : "Them"}</small>${esc(words)}</p>`;
   const act = (what, label, style) => `<button name="do" value="${what}"${style ? ` class="${style}"` : ""}>${label}</button>`;
   const kinds = { problem: "Problem", idea: "Idea", question: "Question" };
   const note = n => `<form method="post" class="card"><input type="hidden" name="id" value="${Number(n.id)}">` +
     `<header><span>${tab === "closed" ? esc(kinds[n.kind] || "Idea") + " · " : ""}${esc(n.day)}</span><em class="${esc(n.status)}">${esc(n.status)}</em></header>` +
-    `<p dir="auto">${esc(n.text)}</p><small>${n.name ? esc(n.name) + " · " : ""}version ${esc(n.ver)} · ${esc(n.lang)}</small>` +
-    (n.status === "closed" ? (n.reply ? `<p class="answer" dir="auto">${esc(n.reply)}</p>` : "") + `<div class="two">${act("reopen", "Reopen")}${`<button name="do" value="delfb" class="bad" onclick="return confirm('Delete this request for good?')">Delete</button>`}</div>`
-      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply" aria-label="Your reply">${esc(n.reply)}</textarea><div class="two">${act("close", "Close")}${act("reply", "Reply", "main")}</div>`) + "</form>";
+    `<p dir="auto">${esc(n.text)}</p><small>${n.name ? esc(n.name) + " · " : ""}version ${esc(n.ver)} · ${esc(n.lang)}</small>` + attached(n) +
+    (n.status === "closed" || talk.has(n.id) ? (n.reply ? bubble("owner", n.reply) : "") + (talk.get(n.id) || []).map(m => bubble(m.who, m.text)).join("") : "") +
+    (n.status === "closed" ? `<div class="two">${act("reopen", "Reopen")}<button name="do" value="delfb" class="bad" onclick="return confirm('Delete this request for good?')">Delete</button></div>`
+      : `<textarea name="reply" dir="auto" maxlength="1000" rows="3" placeholder="Your reply" aria-label="Your reply">${talk.has(n.id) ? "" : esc(n.reply)}</textarea><div class="two">${act("close", "Close")}${act("reply", "Reply", "main")}</div>${asking(n)}`) + "</form>" + removers(n);
   const requests = () => inTab(tab).map(note).join("") || `<p class="none">${tab === "closed" ? "Nothing closed yet" : "Nothing waiting"}</p>`;
   const usage = () => {
-    const table = rows.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
     const sum = list => list.reduce((a, r) => a + r.n, 0);
-    return `<div class="stats"><div><b>${now.length}</b>users today</div><div><b>${sum(now)}</b>lookups today</div><div><b>${sum(rows)}</b>last 7 days</div></div>` +
-      `<div class="card"><table>${table || "<tr><td>No use yet</td></tr>"}</table></div>` +
+    const days = [...new Set([today(), ...rows.map(r => r.day)])], users = [...new Set(rows.map(r => r.dev).filter(d => d !== "-"))].sort();
+    /* A day, a device, or both. Nothing chosen shows the last 7 days */
+    const day = days.includes(url.searchParams.get("day")) ? url.searchParams.get("day") : "";
+    const user = users.includes(url.searchParams.get("user")) ? url.searchParams.get("user") : "";
+    const list = rows.filter(r => (!user || r.dev === user) && (day ? r.day === day : user ? true : r.day >= today(6)));
+    const options = (all, chosen, first, label) => `<option value="">${first}</option>` + all.map(v => `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(label(v))}</option>`).join("");
+    const filters = `<form method="get" class="filters"><input type="hidden" name="tab" value="usage">` +
+      `<select name="day" aria-label="Day" onchange="this.form.submit()">${options(days, day, "All days", v => v)}</select>` +
+      `<select name="user" aria-label="User" onchange="this.form.submit()">${options(users, user, "All users", v => "User " + v.slice(0, 4))}</select></form>`;
+    const table = list.map(r => `<tr${r.n >= FLAG_AT ? ' class="hot"' : ""}><td>${esc(r.day.slice(5))}</td><td>${esc(r.net.slice(0, 6))} / ${esc(r.dev.slice(0, 4))}</td><td>${r.n}${r.n >= FLAG_AT ? " ⚠" : ""}</td><td>${blocked.has(r.net) ? "blocked" : button(r.net, "block")}</td></tr>`).join("");
+    const stats = day || user ? [[new Set(list.map(r => r.dev === "-" ? r.net : r.dev)).size, "users"], [sum(list), "lookups"], [new Set(list.map(r => r.day)).size, "active days"]]
+      : [[new Set(now.map(r => r.dev === "-" ? r.net : r.dev)).size, "users today"], [sum(now), "lookups today"], [sum(list), "last 7 days"]];
+    return filters + `<div class="stats">${stats.map(([n, label]) => `<div><b>${n}</b>${n === 1 ? label.replace(/(user|lookup|day)s\b/, "$1") : label}</div>`).join("")}</div>` +
+      `<div class="card"><table>${table || "<tr><td>No use</td></tr>"}</table></div>` +
       (blocked.size ? `<h2>Blocked</h2><div class="card"><table>${[...blocked].map(n => `<tr><td>${esc(n.slice(0, 6))}</td><td>${button(n, "unblock")}</td></tr>`).join("")}</table></div>` : "") +
       `<p class="none">⚠ means ${FLAG_AT} or more in a day. Limit: ${PER_DAY} per user. Names are network / device codes.</p>`;
   };
@@ -216,6 +316,8 @@ button{height:40px;background:#2c2c34;color:#eee;border:1px solid #444;border-ra
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:#222229;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;color:#aaa}.stats b{display:block;font-size:22px;color:#eee}
 table{border-collapse:collapse;width:100%}td{padding:4px;border-bottom:1px solid #333;height:49px}td:last-child{text-align:right}tr:last-child td{border:0}.hot{color:#ffb454}td form{margin:0}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}select{height:40px;width:100%;background:#222229;color:#eee;border:1px solid #444;border-radius:8px;padding:0 8px;font:inherit}.theirs{border-left:3px solid #777;padding-left:8px}.card p small{display:block}
+.dev{display:block}.shot{display:block;max-width:100%;max-height:260px;margin:10px auto 8px;border-radius:8px}button.wide{width:100%;margin-top:8px}.card>.wide{display:block}form[id^=del]{display:none}
 .none{color:#999;text-align:center;margin:24px 8px;font-size:13px}</style>
 <div class="top"><div><h1>Cinema Night · Admin</h1><nav>${nav}</nav></div></div>
 <main>${tab === "usage" ? usage() : requests()}</main></html>`,
@@ -440,6 +542,10 @@ export default {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
         if (busy(req.headers.get("CF-Connecting-IP") || "?")) return text("Too many requests", 429);
         return text(req.cf?.country || "", 200);
+      }
+      if (req.method === "POST" && url.pathname === "/api/feedback/more") {
+        if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);
+        return await feedbackMore(req, url, env, text);
       }
       if (req.method === "POST" && url.pathname === "/api/feedback/status") {
         if (req.headers.get("Origin") !== origin) return text("Not allowed", 403);

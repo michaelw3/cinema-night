@@ -136,8 +136,10 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 .chosen{display:flex;gap:8px;overflow-x:auto;margin:4px 0 8px}.chosen div{flex:none;width:64px}.chosen .poster{width:64px;height:96px}.chosen small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .event .finalpick{margin:8px 0 0}.event .finalpick>b{display:block;font-size:14px}.watch{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}.watch a.btn{height:36px;font-size:13px}
 #installdlg{text-align:center}#installdlg img{border-radius:12px}
+.fb .shot{display:block;max-width:100%;max-height:220px;margin:0 auto 8px;border-radius:8px}.sent .shot{display:block;max-width:100%;max-height:220px;margin:0 auto 8px;border-radius:8px}.sent .fbadd,.sent button.wide{margin:0 0 8px}.sent .fbadd{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%}
+.fb .fbadd{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;margin:0 0 8px}.fb .fbadd[hidden]{display:none}#fbshot button{margin:0 0 8px}
 .fb select,.fb textarea,.fb input{width:100%;box-sizing:border-box;margin:0 0 8px}.fb textarea{height:auto;resize:vertical}
-.sent p{margin:0 0 6px}.sent p:first-child{display:flex;justify-content:space-between;gap:8px}.sent .answer{border-inline-start:3px solid #85b7eb;padding-inline-start:8px}
+.sent p{margin:0 0 6px}.sent p:first-child{display:flex;justify-content:space-between;gap:8px}.sent .answer{border-inline-start:3px solid #85b7eb;padding-inline-start:8px}.sent .mine{border-inline-start:3px solid #777;padding-inline-start:8px}.sent textarea{display:block;width:100%;box-sizing:border-box;height:auto;margin:8px 0;resize:vertical}
 #svc{padding:16px}#svc[open]{display:flex;flex-direction:column;overflow:hidden}#svc>*{flex:none}#svc>.tiles{flex:0 1 auto;min-height:0;overflow:auto;grid-auto-rows:48px}#svc>*{margin:0 0 8px}#svc>:last-child{margin:0}#svc .tiles{margin:12px 0 8px}#svc .wide{margin:0 0 8px}#svc .g2{margin:0}
 .cal button{border-radius:8px}
 [dir=rtl] .clamp{text-align:right}
@@ -154,7 +156,7 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.33.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.36.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -184,7 +186,7 @@ const HE={
 "Create a free TMDB account":"פתחו חשבון TMDB חינמי"," and confirm your email.":" ואשרו את המייל.","Open the API page":"פתחו את עמוד ה-API",", request a key, then copy the API key.":", בקשו מפתח והעתיקו את ה-API key.","Come back here and paste it.":"חזרו לכאן והדביקו.",
 "TMDB key":"מפתח TMDB","Your TMDB key":"מפתח ה-TMDB שלך","Paste":"הדבקה","Save":"שמירה","Check and save":"בדיקה ושמירה",
 "One-time setup":"הגדרה חד-פעמית","A free key loads posters, plots and trailers.":"מפתח חינמי טוען כרזות, תקצירים וטריילרים.",
-"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Previous month":"החודש הקודם","Next month":"החודש הבא","Time":"שעה","Pick for tonight":"מה רואים הערב","Any length":"בכל אורך","Up to {h} hours":"עד {h} שעות","Only on my services":"רק בשירותים שלי","Choose your streaming services":"בחרו את שירותי הסטרימינג שלכם","Pick a movie":"בחרו לי סרט","Pick another":"סרט אחר","No unwatched movie fits. Try changing the choices.":"אין סרט שטרם נצפה שמתאים. נסו לשנות את הבחירות.","My streaming services":"שירותי הסטרימינג שלי","Tap the ones you have.":"סמנו את מה שיש לכם.","The services show up once your movies have streaming details.":"השירותים יופיעו כשלסרטים שלכם יהיו פרטי סטרימינג.","My services":"השירותים שלי","Length":"אורך","Admin button shown":"כפתור הניהול מוצג","Admin button hidden":"כפתור הניהול הוסתר","Feedback":"משוב","Type":"סוג","Problem":"תקלה","Idea":"רעיון","Question":"שאלה","My requests":"הפניות שלי","Sent":"נשלח","Answered":"נענה","Closed":"סגור","Removed":"הוסר","Reply: ":"תשובה: ","You have a reply to your feedback.":"קיבלתם תשובה למשוב.","View":"הצגה","Nothing sent yet.":"עדיין לא נשלחו פניות.","It goes to the owner of this app, with the app version. Replies show here.":"נשלח לבעלים של האפליקציה, עם מספר הגרסה. תשובות יופיעו כאן.","Send feedback":"שליחת משוב","What works, what doesn't, what is missing?":"מה עובד, מה לא, ומה חסר?","Your name or email, if you want an answer":"שם או אימייל, אם תרצו תשובה","It goes to the owner of this app, with the app version.":"המשוב נשלח לבעלים של האפליקציה, עם מספר הגרסה.","Write something first.":"קודם כתבו משהו.","Thank you. Your feedback was sent.":"תודה. המשוב נשלח.","Install app":"התקנת האפליקציה","Install Cinema Night":"להתקין את Cinema Night?","Put it on your home screen. It opens full screen, like any app.":"הוסיפו למסך הבית. נפתחת במסך מלא, כמו כל אפליקציה.","Install":"התקנה","Not now":"לא עכשיו","In Safari, tap Share, then Add to Home Screen.":"ב-Safari לחצו על שיתוף, ואז הוספה למסך הבית.","In the browser menu ⋮, choose Add to Home screen or Install app.":"בתפריט הדפדפן ⋮ בחרו הוספה למסך הבית או התקנת האפליקציה.","If your list is empty in the installed app, export a backup here and import it there.":"אם הרשימה ריקה באפליקציה המותקנת, ייצאו כאן גיבוי וייבאו אותו שם.","Who chooses the movies":"מי בוחר את הסרטים","Everyone suggests and votes":"כולם מציעים ומצביעים","Only the host":"רק המארח","The host chooses the movies.":"המארח בוחר את הסרטים.","Add a movie":"הוספת סרט","No movies chosen yet.":"עדיין לא נבחרו סרטים.","Movies from your list":"סרטים מהרשימה שלכם","Pick on map":"בחירה על המפה","Move the map so the pin is on the spot.":"הזיזו את המפה כך שהסיכה תהיה על המקום.","Use this spot":"בחירת המקום","My location":"המיקום שלי","Zoom in":"הגדלה","Zoom out":"הקטנה","Could not get your location.":"לא הצלחנו לקבל את המיקום.","All actors":"כל השחקנים","Actor":"שחקן","Search suggestions…":"חיפוש בהצעות…","Create a night":"יצירת מפגש","No movie nights yet.":"עדיין אין מפגשים.","Place name, e.g. Dana's home":"שם המקום, למשל הבית של דנה","Address":"כתובת","Find":"חיפוש","No address found. It is saved as typed.":"לא נמצאה כתובת. היא תישמר כמו שנכתבה.","Address search: © OpenStreetMap contributors":"חיפוש כתובות: © תורמי OpenStreetMap","Tomorrow":"מחר","In {n} days":"בעוד {n} ימים","Past":"עבר","Movies: {n}":"סרטים: {n}","Coming: {n}":"מגיעים: {n}","No answer: {n}":"לא ענו: {n}","Can't come: {n}":"לא מגיעים: {n}","by votes so far":"לפי ההצבעות עד כה","Who's coming":"מי מגיע","Host":"מארח","No answer":"לא ענו","Add a person by name":"הוספת אדם לפי שם","Filters":"סינון","Clear filters":"ניקוי הסינון","Title, actor, plot…":"שם, שחקן, עלילה…","Tap a service to look for this movie there.":"לחצו על שירות כדי לחפש בו את הסרט.","Streaming services":"שירותי סטרימינג","Which streaming services do you have?":"אילו שירותי סטרימינג יש לכם?","Country: {c}. Change any time under ☰ → Streaming services.":"מדינה: {c}. אפשר לשנות בכל זמן דרך ☰ ← שירותי סטרימינג.","Done":"סיום","Skip":"דלגו","Show all ({n})":"להציג הכול ({n})","Show less":"להציג פחות","Loading services…":"טוען שירותים…","You get a notice here when a movie on your list arrives on one of them.":"תקבלו כאן הודעה כשסרט מהרשימה שלכם מגיע לאחד מהם.","Now streaming on your services":"עכשיו בשירותים שלכם","Got it":"הבנתי","Now streaming: ":"עכשיו בסטרימינג: ","Movies in the lineup":"כמה סרטים בתוכנית","The whole night (all of them)":"כל הלילה (את כולם)","Break between movies":"הפסקה בין סרטים","No break":"בלי הפסקה","{n} minutes":"{n} דקות","Tonight's lineup":"התוכנית להערב","Lineup so far, by votes":"התוכנית כרגע, לפי ההצבעות","Break: {n} minutes":"הפסקה: {n} דקות","Total: {d}":"סך הכול: {d}","ends about {time}":"סיום בסביבות {time}","Some lengths are unknown, so it may run longer.":"חלק מהאורכים לא ידועים, אז זה עשוי להימשך יותר.","length unknown":"אורך לא ידוע","Lock this lineup":"לקבע את התוכנית","Move up":"להעלות","Move down":"להוריד","Add to lineup":"להוסיף לתוכנית","The lineup is empty.":"התוכנית ריקה.","Tap an item to say you'll bring it.":"לחצו על פריט כדי לומר שאתם מביאים אותו.","Nobody yet":"עוד אף אחד","Add something to bring":"הוסיפו משהו להביא","Your rating: ":"הדירוג שלי: ","No date yet":"עוד אין תאריך","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
+"Add your TMDB key in Settings first.":"הוסיפו קודם מפתח TMDB בהגדרות.","Searching…":"מחפש…","Menu":"תפריט","Set reminder":"קביעת תזכורת","Previous month":"החודש הקודם","Next month":"החודש הבא","Time":"שעה","Pick for tonight":"מה רואים הערב","Any length":"בכל אורך","Up to {h} hours":"עד {h} שעות","Only on my services":"רק בשירותים שלי","Choose your streaming services":"בחרו את שירותי הסטרימינג שלכם","Pick a movie":"בחרו לי סרט","Pick another":"סרט אחר","No unwatched movie fits. Try changing the choices.":"אין סרט שטרם נצפה שמתאים. נסו לשנות את הבחירות.","My streaming services":"שירותי הסטרימינג שלי","Tap the ones you have.":"סמנו את מה שיש לכם.","The services show up once your movies have streaming details.":"השירותים יופיעו כשלסרטים שלכם יהיו פרטי סטרימינג.","My services":"השירותים שלי","Length":"אורך","A picture was requested.":"התבקשה תמונה.","A picture was not asked for.":"לא התבקשה תמונה.","Add a picture":"הוספת תמונה","Remove picture":"הסרת התמונה","Also sent: {d}":"נשלח גם: {d}","This is not a picture.":"זה לא קובץ תמונה.","You: ":"אתם: ","Write back":"כתבו תשובה","Send reply":"שליחת תשובה","Reopen":"פתיחה מחדש","Why reopen it?":"למה לפתוח מחדש?","This request was removed.":"הפנייה הזו הוסרה.","This conversation is full.":"השיחה הזו מלאה.","Admin button shown":"כפתור הניהול מוצג","Admin button hidden":"כפתור הניהול הוסתר","Feedback":"משוב","Type":"סוג","Problem":"תקלה","Idea":"רעיון","Question":"שאלה","My requests":"הפניות שלי","Sent":"נשלח","Answered":"נענה","Closed":"סגור","Removed":"הוסר","Reply: ":"תשובה: ","You have a reply to your feedback.":"קיבלתם תשובה למשוב.","View":"הצגה","Nothing sent yet.":"עדיין לא נשלחו פניות.","It goes to the owner of this app, with the app version. Replies show here.":"נשלח לבעלים של האפליקציה, עם מספר הגרסה. תשובות יופיעו כאן.","Send feedback":"שליחת משוב","What works, what doesn't, what is missing?":"מה עובד, מה לא, ומה חסר?","Your name or email, if you want an answer":"שם או אימייל, אם תרצו תשובה","It goes to the owner of this app, with the app version.":"המשוב נשלח לבעלים של האפליקציה, עם מספר הגרסה.","Write something first.":"קודם כתבו משהו.","Thank you. Your feedback was sent.":"תודה. המשוב נשלח.","Install app":"התקנת האפליקציה","Install Cinema Night":"להתקין את Cinema Night?","Put it on your home screen. It opens full screen, like any app.":"הוסיפו למסך הבית. נפתחת במסך מלא, כמו כל אפליקציה.","Install":"התקנה","Not now":"לא עכשיו","In Safari, tap Share, then Add to Home Screen.":"ב-Safari לחצו על שיתוף, ואז הוספה למסך הבית.","In the browser menu ⋮, choose Add to Home screen or Install app.":"בתפריט הדפדפן ⋮ בחרו הוספה למסך הבית או התקנת האפליקציה.","If your list is empty in the installed app, export a backup here and import it there.":"אם הרשימה ריקה באפליקציה המותקנת, ייצאו כאן גיבוי וייבאו אותו שם.","Who chooses the movies":"מי בוחר את הסרטים","Everyone suggests and votes":"כולם מציעים ומצביעים","Only the host":"רק המארח","The host chooses the movies.":"המארח בוחר את הסרטים.","Add a movie":"הוספת סרט","No movies chosen yet.":"עדיין לא נבחרו סרטים.","Movies from your list":"סרטים מהרשימה שלכם","Pick on map":"בחירה על המפה","Move the map so the pin is on the spot.":"הזיזו את המפה כך שהסיכה תהיה על המקום.","Use this spot":"בחירת המקום","My location":"המיקום שלי","Zoom in":"הגדלה","Zoom out":"הקטנה","Could not get your location.":"לא הצלחנו לקבל את המיקום.","All actors":"כל השחקנים","Actor":"שחקן","Search suggestions…":"חיפוש בהצעות…","Create a night":"יצירת מפגש","No movie nights yet.":"עדיין אין מפגשים.","Place name, e.g. Dana's home":"שם המקום, למשל הבית של דנה","Address":"כתובת","Find":"חיפוש","No address found. It is saved as typed.":"לא נמצאה כתובת. היא תישמר כמו שנכתבה.","Address search: © OpenStreetMap contributors":"חיפוש כתובות: © תורמי OpenStreetMap","Tomorrow":"מחר","In {n} days":"בעוד {n} ימים","Past":"עבר","Movies: {n}":"סרטים: {n}","Coming: {n}":"מגיעים: {n}","No answer: {n}":"לא ענו: {n}","Can't come: {n}":"לא מגיעים: {n}","by votes so far":"לפי ההצבעות עד כה","Who's coming":"מי מגיע","Host":"מארח","No answer":"לא ענו","Add a person by name":"הוספת אדם לפי שם","Filters":"סינון","Clear filters":"ניקוי הסינון","Title, actor, plot…":"שם, שחקן, עלילה…","Tap a service to look for this movie there.":"לחצו על שירות כדי לחפש בו את הסרט.","Streaming services":"שירותי סטרימינג","Which streaming services do you have?":"אילו שירותי סטרימינג יש לכם?","Country: {c}. Change any time under ☰ → Streaming services.":"מדינה: {c}. אפשר לשנות בכל זמן דרך ☰ ← שירותי סטרימינג.","Done":"סיום","Skip":"דלגו","Show all ({n})":"להציג הכול ({n})","Show less":"להציג פחות","Loading services…":"טוען שירותים…","You get a notice here when a movie on your list arrives on one of them.":"תקבלו כאן הודעה כשסרט מהרשימה שלכם מגיע לאחד מהם.","Now streaming on your services":"עכשיו בשירותים שלכם","Got it":"הבנתי","Now streaming: ":"עכשיו בסטרימינג: ","Movies in the lineup":"כמה סרטים בתוכנית","The whole night (all of them)":"כל הלילה (את כולם)","Break between movies":"הפסקה בין סרטים","No break":"בלי הפסקה","{n} minutes":"{n} דקות","Tonight's lineup":"התוכנית להערב","Lineup so far, by votes":"התוכנית כרגע, לפי ההצבעות","Break: {n} minutes":"הפסקה: {n} דקות","Total: {d}":"סך הכול: {d}","ends about {time}":"סיום בסביבות {time}","Some lengths are unknown, so it may run longer.":"חלק מהאורכים לא ידועים, אז זה עשוי להימשך יותר.","length unknown":"אורך לא ידוע","Lock this lineup":"לקבע את התוכנית","Move up":"להעלות","Move down":"להוריד","Add to lineup":"להוסיף לתוכנית","The lineup is empty.":"התוכנית ריקה.","Tap an item to say you'll bring it.":"לחצו על פריט כדי לומר שאתם מביאים אותו.","Nobody yet":"עוד אף אחד","Add something to bring":"הוסיפו משהו להביא","Your rating: ":"הדירוג שלי: ","No date yet":"עוד אין תאריך","Reminder set.":"התזכורת נקבעה.","Reminder set for {d}.":"נקבעה תזכורת ל-{d}.","Allow notifications for Cinema Night in your phone settings.":"אפשרו התראות ל-Cinema Night בהגדרות הטלפון.","Backup":"גיבוי","Movie data":"נתוני סרטים","Genre":"ז'אנר","Year":"שנה","Any year":"כל השנים","Decades":"עשורים","Years":"שנים","{y}s":"שנות ה-{y}","Show more":"עוד תוצאות","Type a title, or pick a genre or year.":"הקלידו שם, או בחרו ז'אנר או שנה.","In your list · Open":"ברשימה שלך · פתיחה","Add":"הוספה","Adding…":"מוסיף…","Added · Open":"נוסף · פתיחה","Nothing found.":"לא נמצא דבר.",
 "no date":"ללא תאריך","Back":"חזרה","Director: ":"בימוי: ","This title was not found.":"השם לא נמצא.","This may not be the movie you meant.":"ייתכן שזה לא הסרט שהתכוונתם אליו.","It is right":"זה נכון","Find another":"חיפוש אחר",
 "Limited info for now.":"מידע חלקי בינתיים.","The full details load by themselves when you are online.":"הפרטים המלאים ייטענו לבד כשיש חיבור.",
 "⏰ Set":"⏰ נקבעה","Remind me":"תזכורת","Rate":"דירוג",
@@ -1291,12 +1293,12 @@ const ABOUT_HE=()=>`<h1>אודות</h1>
  <p class="g"><b>במכשיר שלך:</b> הרשימה, הדירוגים, ההערות, ההגדרות, מפתח ה-TMDB וקוד מכשיר אקראי. אין חשבון, ואין באפליקציה פרסומות או ניתוח שימוש.</p>
  <p class="g"><b>שרת השיתוף</b> (Cloudflare) משמש לקישורים קצרים ולחיפוש ולפרטי סרטים כשאין מפתח אישי (מה שמחפשים נשלח אליו ומשם ל-TMDB). כדי למנוע ניצול לרעה הוא עשוי לספור בקשות יומיות לפי קוד המכשיר וצורה מעורבלת של כתובת הרשת, ולשמור 30 יום. הוא גם מחזיר לאפליקציה את המדינה שלך לפי כתובת הרשת, בלי לשמור אותה. קישורים קצרים כוללים את הסרט, ואת הדירוג וההודעה אם הוספתם, ולכן השרת וכל מי שמחזיק בקישור יכולים לראות אותם.</p>
  <p class="g"><b>גורמים נוספים שמקבלים בקשות מהדפדפן,</b> כולל כתובת הרשת: GitHub (אירוח האפליקציה), TMDB (נתונים ותמונות), YouTube (טריילרים), ואם משתמשים בתזכורות, Google Calendar.</p>
- <p class="g"><b>גיבוי בשרת</b> (רק אם משתמשים בו): הרשימה, הדירוגים, ההערות והתזכורות, מוצפנים במכשיר עם קוד השחזור. אין לנו יכולת לקרוא אותם או לשחזר קוד שאבד. הגיבוי נמחק אם לא נשמר מחדש במשך שנה, ואפשר למחוק אותו בהגדרות.</p>
+ <p class="g"><b>גיבוי בשרת</b> (רק אם משתמשים בו): הרשימה, הדירוגים, ההערות והתזכורות, ההשתתפות במפגשי סרט, פניות המשוב, השם, השפה וקוד המכשיר, מוצפנים במכשיר עם קוד השחזור. אין לנו יכולת לקרוא אותם או לשחזר קוד שאבד. הגיבוי נמחק אם לא נשמר מחדש במשך שנה, ואפשר למחוק אותו בהגדרות.</p>
  <p class="g"><b>מפגשי סרט</b> (רק אם משתמשים בהם): השמות שהמשתתפים מקלידים, ההצעות, ההצבעות, רשימת ההבאה והצ'אט נשמרים בשרת ללא הצפנה. כל מי שמחזיק בקישור ההזמנה יכול להצטרף ולראות אותם. מפגש נמחק כשהמארח מסיים אותו, או 60 יום אחרי השינוי האחרון.</p>
  <p class="g">למחיקת המידע, מחקו את נתוני האתר בדפדפן.</p>
  <h2>קרדיטים</h2>
  <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
- <p class="g">נתוני הסרטים והתמונות מ-TMDB. נתוני הסטרימינג מ-JustWatch. בחיפוש כתובת או בפתיחת המפה, הטקסט או האזור המוצג נשלחים ל-OpenStreetMap. משוב ששולחים נשמר בשרת האפליקציה, עם השם או האימייל אם הוספתם. האפליקציה לא משתמשת בספריות קוד חיצוניות.</p>
+ <p class="g">נתוני הסרטים והתמונות מ-TMDB. נתוני הסטרימינג מ-JustWatch. בחיפוש כתובת או בפתיחת המפה, הטקסט או האזור המוצג נשלחים ל-OpenStreetMap. משוב ששולחים נשמר בשרת האפליקציה, עם השם או האימייל והתמונה אם הוספתם. דיווח על תקלה כולל גם את דגם הטלפון, מערכת ההפעלה, הדפדפן, המסך, השפה, הזיכרון וסוג הרשת. האפליקציה לא משתמשת בספריות קוד חיצוניות.</p>
  <p class="g" dir="ltr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
  <p><a href="#/settings">חזרה להגדרות</a></p>`;
 function viewAbout(){
@@ -1311,12 +1313,12 @@ function viewAbout(){
  <p class="g"><b>On your device:</b> your list, ratings, notes, settings, TMDB key and a random device code. There is no account, and the app has no ads or analytics.</p>
  <p class="g"><b>The sharing server</b> (Cloudflare) is used for short links and, without your own key, for movie search and details (what you search for is sent to it and on to TMDB). To limit abuse it may count daily lookups under the device code and a scrambled form of your network address, kept for 30 days. It also tells the app your country, read from your network address, without storing it. Short links carry the movie, and your rating and message if you add them, so the server and anyone with the link can see them.</p>
  <p class="g"><b>Others that receive requests from your browser,</b> including your network address: GitHub (hosts the app), TMDB (data and images), YouTube (trailers) and, if you use reminders, Google Calendar.</p>
- <p class="g"><b>Server backup</b> (only if you use it): your list, ratings, notes and reminders, encrypted on your device with your recovery code. We can't read it or recover a lost code. It is removed if not saved again for a year, and you can delete it in Settings.</p>
+ <p class="g"><b>Server backup</b> (only if you use it): your list, ratings, notes and reminders, your movie night memberships, feedback requests, name, language and device code, encrypted on your device with your recovery code. Keep the code private: whoever has it can act as you. We can't read it or recover a lost code. It is removed if not saved again for a year, and you can delete it in Settings.</p>
  <p class="g"><b>Movie nights</b> (only if you use them): the names members type, suggestions, votes, the bring list and chat are stored on the server without encryption. Anyone with the invite link can join and see them. A night is removed when the host ends it, or 60 days after the last change.</p>
  <p class="g">To delete your data, clear this site's data in your browser.</p>
  <h2>Credits</h2>
  <img class="tmdb" alt="TMDB logo" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg">
- <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. When you press Find for an address or open the map, the text or the area shown is sent to OpenStreetMap. Feedback you send is kept on the app server, with the name or email if you add one. The app uses no third-party code libraries.</p>
+ <p class="g">Movie data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch. When you press Find for an address or open the map, the text or the area shown is sent to OpenStreetMap. Feedback you send is kept on the app server, with the name or email and the picture if you add them. A problem report also includes the phone model, system, browser, screen, language, memory and network type. The app uses no third-party code libraries.</p>
  <p><a href="#/settings">Back to settings</a></p>`;
 }
 /* Help page: [tab, section, points] */
@@ -1330,7 +1332,7 @@ const HELP={en:{title:"Help",tabs:{start:"Start",nights:"Nights",movies:"Movies"
 ["movies","Archive and delete",["<b>Archive</b> hides a movie and keeps it. <b>Delete</b> removes it with its rating and notes."]],
 ["lists","Lists",["Press and hold a movie, or tap <b>Select</b>, then <b>Add to list</b>.","A movie can be in several lists.","Choose a list to share, rename or delete it. Deleting a list keeps the movies."]],
 ["share","Sharing",["On a movie, tap <b>Share</b> to send it, with your rating and a message if you like.","Share a whole list, or selected movies (up to 50). Your ratings and notes are not sent.","Your friend sees a preview and picks <b>Add all</b> or <b>Add selected</b>.","<b>☰ → Share this app</b> sends a friend an empty app."]],
-["backup","Backup",["Your data stays in this browser. Backup is under <b>☰ → Backup</b>.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. Keep the recovery code: without it the backup can't be opened."]],
+["backup","Backup",["Your data stays in this browser. Backup is under <b>☰ → Backup</b>.","<b>Export backup</b> saves a file. <b>Import backup</b> replaces your list with the file.","<b>Server backup</b> is encrypted on your phone. It also moves your movie nights, requests, language and device code to another phone or the Android app. Keep the recovery code private: without it the backup can't be opened."]],
 ["nights","Create a movie night",["Open <b>Nights</b> and tap <b>Create a night</b>. Or select movies on your list and tap <b>Movie night</b>.","Set the date and the place: type the address and tap <b>Find</b>, or <b>Pick on map</b>.","Under <b>Who chooses the movies</b>: everyone suggests and votes, or only the host.","Tap <b>Invite</b>. Friends join with a link and their name. The host can also add people by name."]],
 ["nights","At the movie night",["The top shows the date, the place with <b>Waze</b> and <b>Google Maps</b>, the total length, about when it ends and who is coming.","<b>Add to calendar</b> opens Google Calendar with the date and place. Set the reminder time there.","Tap a movie to read about it and watch the trailer. After the final choice, the event on the <b>Nights</b> page has <b>▶</b> buttons to stream it.","👍 is your vote. The movies with most votes are on top. The host taps <b>Final choice</b> to end voting.","For several movies, the host sets <b>Movies in the lineup</b> and the break in <b>Host settings</b>, then taps <b>Lock this lineup</b>.","The chosen movies are added to each member's list. Ratings stay private.","<b>Who brings what</b>: add items, and tap one to say you'll bring it."]],
 ["problems","Something is wrong?",["<b>An idea or a fault?</b> ☰ → <b>Send feedback</b>. Your requests, their status and replies are listed there.","<b>Wrong movie?</b> Open it and tap <b>Find another</b>.","<b>Missing details?</b> Check your connection, then Settings → <b>Refresh all movie data</b>.","<b>No Hebrew plot?</b> Not every movie has one on TMDB; the English one is shown.","<b>Where to watch</b> depends on the country in Settings."]]]},
@@ -1344,7 +1346,7 @@ he:{title:"עזרה",tabs:{start:"התחלה",nights:"מפגשים",movies:"סר
 ["movies","ארכיון ומחיקה",["<b>ארכיון</b> מסתיר סרט ושומר אותו. <b>מחיקה</b> מסירה אותו עם הדירוג וההערות."]],
 ["lists","רשימות",["לחצו לחיצה ארוכה על סרט, או על <b>בחירה</b>, ואז <b>הוספה לרשימה</b>.","סרט יכול להיות בכמה רשימות.","בחרו רשימה כדי לשתף, לשנות שם או למחוק. מחיקת רשימה לא מוחקת את הסרטים."]],
 ["share","שיתוף",["בעמוד סרט לחצו <b>שיתוף</b> כדי לשלוח אותו, עם הדירוג והודעה אם תרצו.","אפשר לשתף רשימה שלמה או סרטים נבחרים (עד 50). הדירוגים וההערות לא נשלחים.","החבר רואה תצוגה מקדימה ובוחר <b>הוספת הכול</b> או <b>הוספת הנבחרים</b>.","<b>☰ ← שיתוף האפליקציה</b> שולח לחבר אפליקציה ריקה."]],
-["backup","גיבוי",["המידע נשמר בדפדפן הזה. הגיבוי נמצא ב-<b>☰ ← גיבוי</b>.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. שמרו את קוד השחזור: בלעדיו לא ניתן לפתוח את הגיבוי."]],
+["backup","גיבוי",["המידע נשמר בדפדפן הזה. הגיבוי נמצא ב-<b>☰ ← גיבוי</b>.","<b>ייצוא גיבוי</b> שומר קובץ. <b>ייבוא גיבוי</b> מחליף את הרשימה בתוכן הקובץ.","<b>גיבוי בשרת</b> מוצפן בטלפון שלכם. הוא מעביר גם את מפגשי הסרט, הפניות, השפה וקוד המכשיר לטלפון אחר או לאפליקציית אנדרואיד. שמרו את קוד השחזור בסוד: בלעדיו לא ניתן לפתוח את הגיבוי."]],
 ["nights","יצירת מפגש",["פתחו את <b>מפגשים</b> ולחצו <b>יצירת מפגש</b>. או בחרו סרטים ברשימה ולחצו <b>מפגש סרט</b>.","קבעו תאריך ומקום: הקלידו כתובת ולחצו <b>חיפוש</b>, או <b>בחירה על המפה</b>.","ב<b>מי בוחר את הסרטים</b>: כולם מציעים ומצביעים, או רק המארח.","לחצו <b>הזמנה</b>. חברים מצטרפים עם קישור ושם. המארח יכול גם להוסיף אנשים לפי שם."]],
 ["nights","במפגש",["בראש העמוד: התאריך, המקום עם <b>Waze</b> ו-<b>Google Maps</b>, האורך הכולל, בערך מתי מסיימים ומי מגיע.","<b>הוספה ליומן</b> פותחת את יומן Google עם התאריך והמקום. שם קובעים מתי לקבל תזכורת.","הקשה על סרט פותחת פרטים וטריילר. אחרי הבחירה הסופית, בכרטיס המפגש בעמוד <b>מפגשים</b> יש כפתורי <b>▶</b> לצפייה.","👍 זו ההצבעה שלכם. הסרטים עם הכי הרבה קולות למעלה. המארח לוחץ <b>בחירה סופית</b> כדי לסיים את ההצבעה.","לכמה סרטים, המארח קובע ב<b>הגדרות המארח</b> כמה סרטים בתוכנית ואת ההפסקה, ואז לוחץ <b>לקבע את התוכנית</b>.","הסרטים שנבחרו נוספים לרשימה של כל משתתף. הדירוגים נשארים פרטיים.","<b>מי מביא מה</b>: מוסיפים פריטים, ולוחצים על פריט כדי לקחת אותו."]],
 ["problems","משהו לא תקין?",["<b>רעיון או תקלה?</b> ☰ ← <b>שליחת משוב</b>. שם מופיעות הפניות שלכם, הסטטוס והתשובות.","<b>סרט לא נכון?</b> פתחו אותו ולחצו <b>חיפוש אחר</b>.","<b>חסרים פרטים?</b> בדקו את החיבור, ואז הגדרות ← <b>רענון כל נתוני הסרטים</b>.","<b>אין תקציר בעברית?</b> לא לכל סרט יש ב-TMDB; יוצג התקציר באנגלית.","<b>איפה לצפות</b> תלוי במדינה שבהגדרות."]]]}};
@@ -1359,47 +1361,127 @@ function viewHelp(){
 /* Feedback goes to the app's own server. This phone keeps what it sent, each with a secret key to read the answer */
 const FEEDBACK="cinemaNight.feedback",KINDS={problem:"Problem",idea:"Idea",question:"Question"},STATES={new:"Sent",answered:"Answered",closed:"Closed",gone:"Removed"};
 const mySent=()=>stored(FEEDBACK,[]);
-const unread=()=>mySent().some(f=>f.reply&&f.reply!==f.seen);
+/* Everything the owner has written under one request */
+const heard=f=>[f.reply,...(f.more||[]).filter(m=>m.who==="owner").map(m=>m.text),f.ask?"picture "+f.ask:""].filter(Boolean).join("\n");
+const unread=()=>mySent().some(f=>heard(f)&&heard(f)!==(f.seen||""));
+/* Writing back needs an answer first. A closed request can always be reopened, with a reason */
+const more={}; // a picture picked for an open request, by its key
+function replyBox(f){
+ const closed=f.status==="closed";
+ if(f.status==="gone"||!closed&&!heard(f))return "";
+ const hint=t(closed?"Why reopen it?":"Write back");
+ /* One more picture only when the owner asks for it */
+ const pic=f.ask&&!closed?`<p class="g">${t("A picture was requested.")}</p>${more[f.key]?`<img class="shot" alt="" src="${more[f.key]}"><button type="button" class="wide" data-fbnomore="${esc(f.key)}">${t("Remove picture")}</button>`:`<label class="btn wide fbadd">${t("Add a picture")}<input type="file" data-morepic="${esc(f.key)}" accept="image/*" hidden></label>`}`:"";
+ return pic+`<textarea dir="auto" maxlength="1000" rows="2" data-draft="${esc(f.key)}" placeholder="${hint}" aria-label="${hint}"></textarea><button type="button" class="wide" data-fbmore="${esc(f.key)}">${t(closed?"Reopen":"Send reply")}</button><p class="warn" hidden></p>`;
+}
 function sentHtml(){
  return mySent().map(f=>`<div class="box sent"><p><span class="g">${t(KINDS[f.kind]||"Idea")} · ${esc(f.on)}</span><b class="${f.status==="answered"?"gold":"g"}">${t(STATES[f.status]||"Sent")}</b></p>
- <p dir="auto">${esc(f.text)}</p>${f.reply?`<p class="answer" dir="auto">${t("Reply: ")}${esc(f.reply)}</p>`:""}</div>`).join("")||`<p class="g">${t("Nothing sent yet.")}</p>`;
+ <p dir="auto">${esc(f.text)}</p>${f.reply?`<p class="answer" dir="auto">${t("Reply: ")}${esc(f.reply)}</p>`:""}${(f.more||[]).map(m=>`<p class="${m.who==="owner"?"answer":"mine"}" dir="auto">${t(m.who==="owner"?"Reply: ":"You: ")}${esc(m.text)}</p>`).join("")}${replyBox(f)}</div>`).join("")||`<p class="g">${t("Nothing sent yet.")}</p>`;
 }
 function viewFeedback(){
  $("#app").innerHTML=`<h1>${t("Feedback")}</h1><div class="box fb">
  <select id="fbkind" aria-label="${t("Type")}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${t(v)}</option>`).join("")}</select>
  <textarea id="fbtext" dir="auto" maxlength="1000" rows="5" placeholder="${t("What works, what doesn't, what is missing?")}" aria-label="${t("Send feedback")}"></textarea>
  <input id="fbname" dir="auto" maxlength="80" placeholder="${t("Your name or email, if you want an answer")}" aria-label="${t("Your name or email, if you want an answer")}">
+ <div id="fbshot"></div><label class="btn wide fbadd">${t("Add a picture")}<input type="file" id="fbimg" accept="image/*" hidden></label>
+ <p class="g" id="fbdev" dir="auto" hidden></p>
  <p class="g">${t("It goes to the owner of this app, with the app version. Replies show here.")}</p><p class="warn" id="fberr" hidden></p>
  <button type="button" class="wide" data-fbsend>${t("Send")}</button></div>
  <h2>${t("My requests")}</h2><div id="fbsent">${sentHtml()}</div>`;
+ shot="";drawDevice();
  markRead();checkReplies();
 }
 /* What is on screen has been read */
-const markRead=()=>{if(mySent().length)keep(FEEDBACK,mySent().map(f=>({...f,seen:f.reply})))};
+const markRead=()=>{if(mySent().length)keep(FEEDBACK,mySent().map(f=>({...f,seen:heard(f)})))};
 async function checkReplies(){
  const all=mySent();if(!all.length)return;
  try{const r=await fetch(SERVER+"/api/feedback/status",{method:"POST",body:JSON.stringify({keys:all.map(f=>f.key)})});if(!r.ok)return;
   const now=await r.json();
-  keep(FEEDBACK,mySent().map(f=>{const n=now.find(x=>x.key===f.key);return n?{...f,status:n.status,reply:n.reply||""}:f}));
-  if(route()[0]==="feedback"){$("#fbsent").innerHTML=sentHtml();markRead()}else drawReplies()}
+  keep(FEEDBACK,mySent().map(f=>{const n=now.find(x=>x.key===f.key);return n?{...f,status:n.status,reply:n.reply||"",more:n.more||[],ask:n.ask||0}:f}));
+  if(route()[0]==="feedback"){drawSent();markRead()}else drawReplies()}
  catch(e){}
 }
+/* Redraws the list without losing what is being typed */
+function drawSent(){
+ const el=$("#fbsent");if(!el)return;
+ const typed=[...el.querySelectorAll("[data-draft]")].map(a=>[a.dataset.draft,a.value,a===document.activeElement]);
+ el.innerHTML=sentHtml();
+ for(const [key,value,focused] of typed){const a=el.querySelector(`[data-draft="${key}"]`);if(a){a.value=value;if(focused)a.focus()}}
+}
+async function sendMore(button){
+ const key=button.dataset.fbmore,area=button.parentElement.querySelector("[data-draft]"),text=area.value.trim();
+ const say=m=>{const el=button.nextElementSibling;el.textContent=t(m);el.hidden=false};
+ const image=more[key]||"";
+ if(!text&&!image){say("Write something first.");return}
+ button.disabled=true;
+ try{const r=await fetch(SERVER+"/api/feedback/more?c="+deviceId(),{method:"POST",body:JSON.stringify({key,text,image:more[key]||""})});
+  if(!r.ok){button.disabled=false;say((await r.text()).slice(0,120));return}
+  area.value="";delete more[key];keep(FEEDBACK,mySent().map(f=>f.key===key?{...f,status:"new",ask:image?0:f.ask,more:[...(f.more||[]),{who:"user",text:text||"📎"}]}:f));drawSent()}
+ catch(e){button.disabled=false;say("Could not reach the server.")}
+}
 function drawReplies(){const el=$("#replies");if(el)el.innerHTML=unread()?`<div class="box"><p>${t("You have a reply to your feedback.")}</p><a class="btn wide" href="#/feedback">${t("View")}</a></div>`:""}
+/* Everything useful for a fault that the browser tells: model, system, browser and screen. Shown before it is sent */
+async function deviceInfo(){
+ const ua=navigator.userAgent,d=navigator.userAgentData;let os="",model="",browser="";
+ if(d){const h=await d.getHighEntropyValues(["model","platformVersion","fullVersionList"]).catch(()=>({}));
+  os=[d.platform,(h.platformVersion||"").replace(/(\.0)+$/,"")].filter(Boolean).join(" ");model=h.model||"";
+  const b=(h.fullVersionList||d.brands||[]).find(x=>!/not.?a.?brand|chromium/i.test(x.brand));if(b)browser=b.brand+" "+b.version}
+ if(!os){const m=ua.match(/Android [\d.]+|(?:iPhone )?OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_.]+|Linux/);os=m?m[0].replace(/_/g,".").replace(/^(iPhone )?OS/,"iOS"):""}
+ if(!model)model=(ua.match(/iPhone|iPad/)||[""])[0];
+ if(!browser){const m=ua.match(/(SamsungBrowser|EdgA?|Firefox|FxiOS|CriOS|Chrome)\/(\d+)/)||ua.match(/Version\/(\d+).*Safari/);if(m)browser=m.length>2?m[1]+" "+m[2]:"Safari "+m[1]}
+ const screenSize=`screen ${screen.width}×${screen.height} @${Math.round((devicePixelRatio||1)*10)/10}x, window ${innerWidth}×${innerHeight}`;
+ const net=navigator.connection?.effectiveType,ram=navigator.deviceMemory;
+ return [model,os,browser,installed()?"installed app":"in browser",screenSize,navigator.language,ram?ram+" GB+ RAM":"",net?"network "+net:""].filter(Boolean).join(" · ").slice(0,240);
+}
+async function drawDevice(){
+ const el=$("#fbdev");if(!el)return;
+ const info=$("#fbkind").value==="problem"?await deviceInfo():"";
+ el.textContent=info?t("Also sent: {d}",{d:info}):"";el.hidden=!info;
+}
+/* A picture is made small on the phone before it is sent */
+let shot="";
+function shrink(file){return new Promise((done,fail)=>{
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onerror=()=>{URL.revokeObjectURL(url);fail()};
+ img.onload=()=>{URL.revokeObjectURL(url);
+  const c=document.createElement("canvas");let side=1000,quality=.7,out="";
+  do{const k=Math.min(1,side/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+   const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+   out=c.toDataURL("image/jpeg",quality);side=Math.round(side*.85);quality=Math.max(.45,quality-.05)}
+  while(out.length>110000&&side>200);
+  done(out)};
+ img.src=url});}
+function drawShot(){
+ const el=$("#fbshot");if(!el)return;
+ el.innerHTML=shot?`<img class="shot" alt="" src="${shot}"><button type="button" class="wide" data-fbnoshot>${t("Remove picture")}</button>`:"";
+ $(".fbadd").hidden=!!shot;
+}
+document.addEventListener("change",async e=>{
+ if(e.target.id==="fbkind")drawDevice();
+ else if(e.target.dataset?.morepic&&e.target.files[0]){
+  const key=e.target.dataset.morepic;try{more[key]=await shrink(e.target.files[0]);drawSent()}catch(x){e.target.value=""}}
+ else if(e.target.id==="fbimg"&&e.target.files[0]){
+  const file=e.target.files[0];e.target.value="";$("#fberr").hidden=true;
+  try{shot=await shrink(file);drawShot()}catch(x){$("#fberr").textContent=t("This is not a picture.");$("#fberr").hidden=false}}
+});
 async function sendFeedback(button){
  const text=$("#fbtext").value.trim(),err=$("#fberr"),fail=m=>{err.textContent=t(m);err.hidden=false;button.disabled=false};
  if(!text){fail("Write something first.");return}
  button.disabled=true;err.hidden=true;
  const key=token(),kind=$("#fbkind").value;
- try{const r=await fetch(SERVER+"/api/feedback?c="+deviceId(),{method:"POST",body:JSON.stringify({text,kind,key,name:$("#fbname").value.trim(),ver:VERSION,lang:LANG})});
+ try{const r=await fetch(SERVER+"/api/feedback?c="+deviceId(),{method:"POST",body:JSON.stringify({text,kind,key,name:$("#fbname").value.trim(),ver:VERSION,lang:LANG,image:shot,device:kind==="problem"?await deviceInfo():""})});
   if(!r.ok)return fail((await r.text()).slice(0,120));
   keep(FEEDBACK,[{key,kind,text,on:day(),status:"new",reply:""},...mySent()].slice(0,20));
-  $("#fbtext").value="";button.disabled=false;$("#fbsent").innerHTML=sentHtml();status(t("Thank you. Your feedback was sent."));setTimeout(()=>status(""),5000)}
+  $("#fbtext").value="";button.disabled=false;shot="";drawShot();drawSent();status("Thank you. Your feedback was sent.");setTimeout(()=>status(""),5000)}
  catch(e){fail("Could not reach the server.")}
 }
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  if("feedback" in b.dataset){closeDrawer();location.hash="#/feedback"}
  else if("fbsend" in b.dataset)sendFeedback(b);
+ else if("fbmore" in b.dataset)sendMore(b);
+ else if("fbnoshot" in b.dataset){shot="";drawShot()}
+ else if("fbnomore" in b.dataset){delete more[b.dataset.fbnomore];drawSent()}
 });
 addEventListener("load",()=>setTimeout(checkReplies,800));
 /* Server backup: encrypted here with a key made from the recovery code */
@@ -1416,12 +1498,28 @@ async function server(id,body){
  return t}
 /* Only your own data and the movie's number; details are loaded again on restore */
 const slim=m=>({title:original(m),year:m.year,id:m.d?.id,poster:m.d?.poster,watched:m.watched,date:m.date,rating:m.rating,tags:m.tags,note:m.note,archived:m.archived,remind:m.remind,lists:m.lists});
+/* What is kept outside the movie list. It goes only into the encrypted server backup, never into the plain file:
+   the night and feedback keys let whoever has them act as you */
+const extras=()=>({device:deviceId(),lang:S.lang||"",name:stored(NAME,""),nights:myNights(),
+ feedback:mySent().map(({key,kind,text,on,seen})=>({key,kind,text,on,seen}))});
+function restoreExtras(x,fresh){
+ if(!x||typeof x!=="object")return;
+ const list=v=>Array.isArray(v)?v.filter(e=>e&&typeof e==="object"):[];
+ const add=(have,more,id)=>[...have,...more.filter(e=>typeof e[id]==="string"&&!have.some(h=>h[id]===e[id]))];
+ /* A new install carries on as the same user. A phone already in use keeps its own code */
+ if(fresh&&/^[a-z0-9]{8,20}$/.test(x.device))try{localStorage.setItem("cinemaNight.device",x.device)}catch(e){}
+ const nights=add(myNights(),list(x.nights),"id"),sent=add(mySent(),list(x.feedback),"key");
+ if(nights.length)keep(NIGHTS,nights.slice(0,30));
+ if(sent.length)keep(FEEDBACK,sent.slice(0,20));
+ if(!stored(NAME,"")&&typeof x.name==="string"&&x.name)keep(NAME,x.name.slice(0,30));
+ if((fresh||!S.lang)&&(x.lang==="he"||x.lang==="en")){S.lang=x.lang;setLang()}
+}
 async function backUp(){
  /* never replace a good backup with an empty list */
  if(!S.movies.length)throw new Error("There are no movies to back up.");
  let code=myCode();if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>ABC[b%32]).join("")}
  const v=await vault(code),iv=crypto.getRandomValues(new Uint8Array(12));
- let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,regionSet:picked(),movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed,services:services()}));
+ let data=new TextEncoder().encode(JSON.stringify({v:1,region:S.region,regionSet:picked(),movies:S.movies.map(slim),lists:allLists(),dismissed:S.dismissed,services:services(),app:extras()}));
  data=await pipe(data,new CompressionStream("deflate-raw"));
  const sealed=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},v.key,data));
  await server(v.id,b64(iv)+"."+b64(sealed));
@@ -1432,6 +1530,7 @@ async function restore(code){
  const plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},v.key,unb64(sealed)));
  const data=JSON.parse(new TextDecoder().decode(await pipe(plain,new DecompressionStream("deflate-raw"))));
  let added=0;
+ const fresh=!S.movies.length;
  for(const x of data.movies.slice().reverse()){
   const have=S.movies.find(m=>x.id&&m.d?.id===x.id)||S.movies.find(m=>norm(original(m))===norm(x.title)&&String(m.year)===String(x.year));
   const mine={};for(const k of ["watched","date","rating","tags","note","archived","remind"])if(x[k])mine[k]=x[k];
@@ -1443,7 +1542,8 @@ async function restore(code){
  names(data.lists).forEach(n=>{if(!allLists().includes(n))allLists().push(n)});
  for(const x of data.movies){const m=S.movies.find(m=>x.id&&m.d?.id===x.id)||S.movies.find(m=>norm(original(m))===norm(x.title)&&String(m.year)===String(x.year));if(m)names(x.lists).forEach(n=>putIn(m,n))}
  Object.assign(S.dismissed,data.dismissed);if(!services().length&&Array.isArray(data.services))S.services=data.services.filter(v=>typeof v==="string").slice(0,40);if(/^[A-Z]{2}$/.test(data.region)&&(data.regionSet??data.region!=="IL")){S.region=data.region;S.regionSet=true}
- localStorage.setItem(CODE,code);save();return added;
+ restoreExtras(data.app,fresh);
+ localStorage.setItem(CODE,code);save();checkReplies();return added;
 }
 function backupBox(){const c=myCode();return !SERVER?"":`<h2>${t("Server backup")}</h2>
  <p class="g">${t("Encrypted on this device, so the server can't read it. No warranty: keep your own export too. If you lose the code, the backup can't be opened.")}</p>

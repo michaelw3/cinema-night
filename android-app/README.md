@@ -15,7 +15,7 @@ Repository Settings > Secrets and variables > Actions > New repository secret:
 Keep a copy of both. Without the same key a new APK can't update the installed one. Never commit them.
 
 ## Good to know
-- The app has its own storage. Bring your list over with a server backup code or a backup file.
+- The app has its own storage. A server backup code brings your list, movie nights, requests and device code over; a backup file brings the list only.
 - The app updates only when you install a newer APK.
 - Invite and share links open in the browser, not in the app.
 - Server: `worker.js` allows requests from `https://localhost`, where the app's pages come from.

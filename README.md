@@ -33,6 +33,9 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.32.0 (minor): feedback with type, status and replies; managed on the admin page, optionally announced on Telegram.
 - 0.32.1 (patch): bigger version button at the bottom of the menu, with a countdown for the owner shortcut.
 - 0.33.0 (minor): redesigned admin page with tabs for Problems, Ideas, Questions, Closed and Usage.
+- 0.34.0 (minor): write back under a reply or reopen a closed request; usage filtered by day and user; Block asks before blocking.
+- 0.35.0 (minor): a picture with feedback, shrunk on the phone; phone, system and browser on problem reports.
+- 0.36.0 (minor): the server backup also moves movie nights, feedback requests, name, language and device code.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
