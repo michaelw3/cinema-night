@@ -159,7 +159,7 @@ button.choice{justify-content:flex-start;gap:12px;padding:8px;text-align:start}.
 const SERVER="https://cinema-night.michaelw3.workers.dev";
 /* Search and adding without an own key. Set to false (and the server variable OPEN) to switch it off. */
 const OPEN=true;
-const VERSION="0.41.0",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
+const VERSION="0.41.1",STORE="cinemaNight.v1",IMG="https://image.tmdb.org/t/p/";
 const TAGS=["Story","Acting","Humour","Visuals","Music","Pacing","Ending"];
 const RATINGS={loved:"Loved it",good:"Good",meh:"Meh",bad:"Bad"};
 
@@ -1197,7 +1197,9 @@ function servicesHtml(){
 let onlyServices=false;
 const tonight={open:false,time:0,genre:"",mine:true,uid:"",seen:new Set()};
 const unwatched=()=>S.movies.filter(m=>!m.archived&&!m.watched&&!m.rating);
-const tonightPool=()=>unwatched().filter(m=>(!tonight.time||(m.d?.runtime>0&&m.d.runtime<=tonight.time))&&(!tonight.genre||m.d?.genres.some(g=>g.name===tonight.genre))&&(!tonight.mine||!services().length||onServices(m.d)));
+/* Only the two genres a movie card shows count, so a pick never looks like the wrong kind */
+const mainGenres=m=>m.d?.genres.slice(0,2).map(g=>g.name)||[];
+const tonightPool=()=>unwatched().filter(m=>(!tonight.time||(m.d?.runtime>0&&m.d.runtime<=tonight.time))&&(!tonight.genre||mainGenres(m).includes(tonight.genre))&&(!tonight.mine||!services().length||onServices(m.d)));
 function pickTonight(){
  const pool=tonightPool();let left=pool.filter(m=>!tonight.seen.has(m.uid));
  if(!left.length){tonight.seen.clear();left=pool.filter(m=>m.uid!==tonight.uid||pool.length===1)}
@@ -1209,7 +1211,7 @@ function pickTonight(){
 }
 function drawTonight(asked){
  const el=$("#tonight");if(!el)return;
- const genres=[...new Set(unwatched().flatMap(m=>m.d?.genres.map(g=>g.name)||[]))].sort();
+ const genres=[...new Set(unwatched().flatMap(mainGenres))].sort();
  if(!genres.includes(tonight.genre))tonight.genre="";
  const pool=tonightPool(),m=pool.find(m=>m.uid===tonight.uid);
  const head=`<button type="button" class="fold" data-foldtonight aria-expanded="${tonight.open}"><b>${t("Pick for tonight")}</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${tonight.open?"M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z":"M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"}"/></svg></button>`;
