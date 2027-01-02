@@ -47,6 +47,7 @@ New feature = minor bump, fix or small tweak = patch bump.
 - 0.43.0 (minor): the tonight pick shows how well it matches your ratings; outside picks follow your taste.
 - 0.44.0 (minor): admin Stats tab with a date calendar, grouping, bar, line and pie charts, and two spreadsheet downloads.
 - 0.44.1 (patch): the Stats tab also shows the number of networks.
+- 0.45.0 (minor): pick several genres (any or all of them) in My movies, search, For you and Pick for tonight.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.

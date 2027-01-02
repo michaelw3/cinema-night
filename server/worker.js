@@ -97,7 +97,7 @@ function route(url) {
   if (url.pathname === "/api/discover/movie") {
     const params = { sort_by: "popularity.desc", include_adult: "false" };
     const take = (name, ok) => { const v = url.searchParams.get(name) || ""; if (ok.test(v)) params[name] = v; };
-    take("with_genres", /^\d{1,6}$/);
+    take("with_genres", /^\d{1,6}([,|]\d{1,6}){0,29}$/);
     take("watch_region", /^[A-Z]{2}$/);
     take("with_watch_providers", /^\d{1,5}(\|\d{1,5}){0,39}$/);
     take("with_watch_monetization_types", /^flatrate\|free\|ads$/);
