@@ -81,6 +81,10 @@ function route(url) {
     ? { page: true, path: "/movie/" + movie[2], params: {} }
     : { path: "/movie/" + movie[2], params: { append_to_response: APPEND, include_video_language: "en,null" } };
   if (url.pathname === "/api/genre/movie/list") return { path: "/genre/movie/list", params: {} };
+  if (url.pathname === "/api/providers") {
+    const region = url.searchParams.get("region") || "";
+    return /^[A-Z]{2}$/.test(region) ? { path: "/watch/providers/movie", params: { watch_region: region } } : null;
+  }
   if (url.pathname === "/api/discover/movie") {
     const params = { sort_by: "popularity.desc", include_adult: "false" };
     const take = (name, ok) => { const v = url.searchParams.get(name) || ""; if (ok.test(v)) params[name] = v; };
@@ -190,7 +194,7 @@ function change(d, me, b, hash) {
     if (movie) return "Already suggested.";
     if (d.movies.filter(m => m.by === me.id).length >= d.maxSuggest) return "You have no suggestions left.";
     if (d.movies.length >= 40) return "The list is full.";
-    d.movies.push({ id: x.id, title: clip(x.title, 200), year: clip(x.year, 4), poster: /^\/[\w.-]+$/.test(x.poster || "") ? x.poster : "", by: me.id, votes: [] });
+    d.movies.push({ id: x.id, title: clip(x.title, 200), year: clip(x.year, 4), runtime: whole(x.runtime, 1, 900, 0), poster: /^\/[\w.-]+$/.test(x.poster || "") ? x.poster : "", by: me.id, votes: [] });
   } else if (b.do === "unsuggest") {
     if (d.winner) return "Voting is closed.";
     if (movie && (host || movie.by === me.id)) d.movies = d.movies.filter(m => m !== movie);
@@ -223,8 +227,16 @@ function change(d, me, b, hash) {
     details(d, b);
     d.maxSuggest = whole(b.maxSuggest, 1, 10, d.maxSuggest);
     d.maxVotes = whole(b.maxVotes, 0, 20, d.maxVotes);
-  } else if (b.do === "pick") { if (movie) d.winner = movie.id; }
-  else if (b.do === "reopen") d.winner = null;
+    d.count = whole(b.count, 1, 40, d.count || 1);
+    d.gap = whole(b.gap, 0, 60, d.gap ?? 10);
+  } else if (b.do === "pick") { if (movie) { d.winner = movie.id; d.lineup = [movie.id]; } }
+  else if (b.do === "lineup") {
+    /* The movies of the night, in viewing order. Setting it closes voting */
+    const ids = [...new Set(Array.isArray(b.ids) ? b.ids : [])].filter(v => d.movies.some(m => m.id === v));
+    if (!ids.length) return "The lineup is empty.";
+    d.lineup = ids; d.winner = ids[0];
+  }
+  else if (b.do === "reopen") { d.winner = null; d.lineup = []; }
   else if (b.do === "kick") { if (b.id !== me.id) drop(b.id); }
   else return "Unknown action.";
   return null;
@@ -254,7 +266,7 @@ async function night(req, url, id, env, text) {
     if (!name) return text("Type your name.", 400);
     if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM nights").first()).n >= NIGHT_COUNT) return text("The server has no room for new movie nights", 507);
     const me = { id: random(6), name, h: hash, rsvp: "yes" };
-    const d = { host: me.id, maxSuggest: 2, maxVotes: 0, winner: null, members: [me], movies: [], items: [], chat: [] };
+    const d = { host: me.id, maxSuggest: 2, maxVotes: 0, winner: null, count: 1, gap: 10, lineup: [], members: [me], movies: [], items: [], chat: [] };
     details(d, b);
     const key = random(16);
     await env.DB.prepare("INSERT INTO nights VALUES (?, ?, 1, ?)").bind(key, JSON.stringify(d), today()).run();

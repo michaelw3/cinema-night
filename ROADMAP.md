@@ -25,6 +25,10 @@ Proposed extras (not requested):
 
 **What it needs:** an online database so phones can share an event. Today all data stays on one phone. Options: Firebase, Supabase, or a small server with PostgreSQL on Railway. Members also need movie data without each having a key, so the key would move to a server.
 
+## Next features, in this order
+- Sort the list by score, length or date added
+- Year in movies: how many you watched, top genres and favourites
+
 ## Data safety and sync
 - Sign in and sync to an online database, so data survives a lost or reset phone. Movie night events need the same database.
 - Automatic backup until then

@@ -16,6 +16,9 @@ New feature = minor bump, fix or small tweak = patch bump.
 
 - 0.19.1 (patch): Material icons, fixed top bar, swipe to open the menu, Help moved into the menu, Help sections as a tab row.
 - 0.20.0 (minor): month calendar for picking reminder, movie night and watched dates.
+- 0.21.0 (minor): Pick for tonight, your streaming services to pick and filter by, your rating as a coloured badge.
+- 0.22.0 (minor): movie night lineup with several movies, breaks and end time; what to bring as a tick list.
+- 0.23.0 (minor): pick your streaming services on first start, from all in your country, and a notice when a movie on your list arrives on one of yours.
 - 0.19.0 (minor): settings in a slide-in drawer; Android app (see android-app/) with reminder notifications.
 - 0.18.0 (minor): browse TMDB by genre, year or decade; more results.
 - 0.17.0 (minor): search and add movies without a TMDB key, including Hebrew.
